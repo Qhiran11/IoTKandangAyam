@@ -1,0 +1,21 @@
+# =============================================================================
+# CODEOWNERS — BanuaManu Smart Layer Coop
+# Setiap Pull Request pada jalur berikut akan otomatis meminta review dari owner.
+# =============================================================================
+
+# Default owner untuk seluruh repositori
+*                                       @Qhiran11
+
+# Firmware Produksi v2.0 (ESP32 & Arduino Relay Safety Controller)
+/firmware_v2/                           @Qhiran11
+
+# Desain Elektronika, Skema KiCad & BOM
+/3dDesign/                              @Qhiran11
+/docs/BOM_v2_Lengkap.csv                @Qhiran11
+
+# Dokumentasi Teknis & Spesifikasi API BanuaManu.id
+/docs/                                  @Qhiran11
+/README.md                              @Qhiran11
+
+# Konfigurasi GitHub & CI/CD Workflows
+/.github/                               @Qhiran11

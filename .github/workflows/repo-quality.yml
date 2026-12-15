@@ -1,0 +1,171 @@
+name: Repository Quality & Safety Checks
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+    branches: ["main", "develop"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality-checks:
+    name: Validate Docs, Config, BOM & Safety Guards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+
+      - name: Check secrets hygiene (no tracked credentials)
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, subprocess, sys
+
+          errors = []
+
+          # 1. Pastikan file rahasia lokal tidak ikut ter-track di Git
+          tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          forbidden_names = {"secrets.h", "config.local.h", "credentials.h", ".env"}
+          for f in tracked:
+              name = pathlib.Path(f).name
+              if name in forbidden_names or (name.startswith(".env.") and name != ".env.example"):
+                  errors.append(f"File kredensial lokal ikut ter-commit: {f}")
+
+          # 2. Scan private key atau token mencurigakan di file teks
+          key_pattern = re.compile(r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----")
+          for f in tracked:
+              p = pathlib.Path(f)
+              if p.suffix.lower() in {".pdf", ".zip", ".png", ".jpg", ".bin", ".hex"}:
+                  continue
+              try:
+                  text = p.read_text(encoding="utf-8", errors="ignore")
+              except OSError:
+                  continue
+              if key_pattern.search(text):
+                  errors.append(f"Terdeteksi Private Key pada file: {f}")
+
+          if errors:
+              for e in errors:
+                  print(f"::error::{e}")
+              sys.exit(1)
+          print("Secrets hygiene check PASSED.")
+          EOF
+
+      - name: Validate YAML, KiCad JSON & BOM CSV files
+        run: |
+          python3 - <<'EOF'
+          import csv, json, pathlib, sys, yaml
+
+          errors = []
+
+          # 1. Validasi seluruh YAML di .github/
+          for p in sorted(pathlib.Path(".github").rglob("*.y*ml")):
+              try:
+                  yaml.safe_load(p.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  errors.append(f"YAML tidak valid ({p}): {exc}")
+
+          # 2. Validasi file JSON proyek KiCad
+          for p in sorted(pathlib.Path("3dDesign").rglob("*.kicad_pro")):
+              try:
+                  json.loads(p.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  errors.append(f"KiCad JSON tidak valid ({p}): {exc}")
+
+          # 3. Validasi konsistensi kolom CSV BOM
+          for p in sorted(pathlib.Path(".").rglob("*.csv")):
+              with p.open("r", encoding="utf-8-sig", newline="") as fh:
+                  rows = list(csv.reader(fh))
+              if not rows:
+                  errors.append(f"CSV kosong: {p}")
+                  continue
+              expected = len(rows[0])
+              for idx, row in enumerate(rows[1:], start=2):
+                  if len(row) != expected:
+                      errors.append(f"CSV kolom tidak konsisten ({p} baris {idx}): {len(row)} != {expected}")
+
+          if errors:
+              for e in errors:
+                  print(f"::error::{e}")
+              sys.exit(1)
+          print("YAML, JSON & CSV validation PASSED.")
+          EOF
+
+      - name: Validate Firmware Safety & Pinout Regression Guards
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys
+
+          cfg_path = pathlib.Path("firmware_v2/ESP32_MainController/config.h")
+          cfg = cfg_path.read_text(encoding="utf-8")
+
+          checks = [
+              (r"#define\s+PIN_UART_RX2\s+16\b", "Regresi pin UART: PIN_UART_RX2 harus 16 (D16)!"),
+              (r"#define\s+PIN_UART_TX2\s+17\b", "Regresi pin UART: PIN_UART_TX2 harus 17 (D17)!"),
+              (r"#define\s+DHT_SENSOR_TYPE\s+DHT22\b", "Regresi DHT V182: DHT_SENSOR_TYPE harus DHT22!"),
+              (r"#define\s+PIN_GAS_AO\s+32\b", "Regresi ADC1: PIN_GAS_AO harus di GPIO 32 (aman saat Wi-Fi aktif)!"),
+          ]
+
+          failed = False
+          for pattern, msg in checks:
+              if not re.search(pattern, cfg):
+                  print(f"::error file={cfg_path}::{msg}")
+                  failed = True
+
+          if failed:
+              sys.exit(1)
+          print("Firmware safety & pinout regression checks PASSED.")
+          EOF
+
+      - name: Validate relative Markdown links
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys, urllib.parse
+
+          link_re = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+          errors = []
+
+          for md in sorted(pathlib.Path(".").rglob("*.md")):
+              if ".git" in md.parts:
+                  continue
+              lines = md.read_text(encoding="utf-8").splitlines()
+              in_fence = False
+              for lineno, line in enumerate(lines, start=1):
+                  stripped = line.strip()
+                  if stripped.startswith("```") or stripped.startswith("~~~"):
+                      in_fence = not in_fence
+                      continue
+                  if in_fence:
+                      continue
+                  for m in link_re.finditer(line):
+                      raw = m.group(1).strip().strip("<>")
+                      if not raw or raw.startswith(("#", "http://", "https://", "mailto:")):
+                          continue
+                      target = raw.split("#", 1)[0]
+                      if not target:
+                          continue
+                      target = urllib.parse.unquote(target)
+                      resolved = (md.parent / target).resolve()
+                      if not resolved.exists():
+                          errors.append(f"{md}:{lineno} -> tautan tidak ditemukan: {raw}")
+
+          if errors:
+              for e in errors:
+                  print(f"::error::{e}")
+              sys.exit(1)
+          print("Markdown relative link check PASSED.")
+          EOF

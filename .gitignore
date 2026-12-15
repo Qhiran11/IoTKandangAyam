@@ -1,0 +1,123 @@
+# =============================================================================
+# .gitignore — BanuaManu Smart Layer Coop (ESP32 + Arduino + KiCad)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. Kredensial & Rahasia Lokal (WAJIB DIABAIKAN — JANGAN PERNAH COMMIT!)
+# -----------------------------------------------------------------------------
+**/secrets.h
+**/config.local.h
+**/credentials.h
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+
+# -----------------------------------------------------------------------------
+# 2. Arduino IDE, Arduino CLI, ESP32 & PlatformIO Build Artifacts
+# -----------------------------------------------------------------------------
+build/
+dist/
+out/
+.pio/
+.pioenvs/
+.piolibdeps/
+.arduino/
+*.bin
+*.elf
+*.hex
+*.eep
+*.map
+*.lst
+*.sym
+*.lss
+*.d
+*.o
+*.a
+*.ino.cpp
+*.partitions.bin
+*.bootloader.bin
+compile_commands.json
+sketch.yaml.bak
+
+# -----------------------------------------------------------------------------
+# 3. KiCad 7 / 8 / 9 Temporary, Backup & Lock Files
+# -----------------------------------------------------------------------------
+*-backups/
+*.kicad_prl
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.sch-bak
+*.bak
+*.bck
+*.lck
+~*.lck
+*.000
+*.dsn
+*.ses
+_autosave-*
+fp-info-cache
+sym-lib-table.bak
+fp-lib-table.bak
+*.kicad_pcb.lck
+*.kicad_sch.lck
+
+# File hasil ekspor sementara Gerber/Plot (hapus komentar jika ingin track Gerber)
+3dDesign/**/gerber/
+3dDesign/**/plots/
+*.gbr
+*.drl
+*.pos
+
+# -----------------------------------------------------------------------------
+# 4. IDE, Editor & Dev Tools
+# -----------------------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.iml
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+*~
+
+# -----------------------------------------------------------------------------
+# 5. Sistem Operasi (Windows / macOS / Linux)
+# -----------------------------------------------------------------------------
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+.directory
+.Trash-*
+
+# -----------------------------------------------------------------------------
+# 6. Log, Cache & File Sementara
+# -----------------------------------------------------------------------------
+*.log
+npm-debug.log*
+tmp/
+temp/
+__pycache__/
+*.py[cod]
+.venv/
+venv/

@@ -1,0 +1,40 @@
+name: "✨ Usulan Fitur / Peningkatan (Feature Request)"
+description: "Usulkan fitur baru untuk firmware, sensor tambahan, otomatisasi ayam petelur, atau integrasi web banuamanu.id."
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Area Peningkatan"
+      options:
+        - "Firmware ESP32 & Logika Otomatisasi"
+        - "Arduino Safety Controller"
+        - "Hardware / Sensor Baru (misal SHT31, MQ-137, Mini UPS, PCB v2)"
+        - "API & Dashboard banuamanu.id"
+        - "Mekanik Kandang & Plumbing"
+        - "Dokumentasi & Workflow"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Masalah / Kebutuhan yang Ingin Diselesaikan"
+      description: "Jelaskan masalah nyata di kandang ayam petelur rumahan yang mendasari usulan ini."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: "Solusi yang Diusulkan"
+      description: "Jelaskan desain fitur, alur kerja, atau komponen yang Anda rekomendasikan."
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: "Dampak terhadap Biaya BOM, Konsumsi Daya, atau Keselamatan"
+      placeholder: "Opsional: estimasi tambahan biaya, pin GPIO yang dipakai, atau pertimbangan keamanan."

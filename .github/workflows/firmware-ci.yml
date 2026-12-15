@@ -1,0 +1,122 @@
+name: Firmware Build CI
+
+on:
+  push:
+    branches: ["main", "develop"]
+    paths:
+      - "firmware_v2/**"
+      - ".github/workflows/firmware-ci.yml"
+  pull_request:
+    branches: ["main", "develop"]
+    paths:
+      - "firmware_v2/**"
+      - ".github/workflows/firmware-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-esp32:
+    name: Build ESP32 Main Controller
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache Arduino ESP32 core & libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: ${{ runner.os }}-esp32-v2-${{ hashFiles('firmware_v2/ESP32_MainController/config.h') }}
+          restore-keys: |
+            ${{ runner.os }}-esp32-v2-
+
+      - name: Install ESP32 core & required libraries
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install \
+            "OneWire" \
+            "DallasTemperature" \
+            "DHT sensor library" \
+            "Adafruit Unified Sensor" \
+            "ArduinoJson" \
+            "WiFiManager"
+
+      - name: Compile ESP32_MainController (esp32:esp32:esp32)
+        run: |
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32 \
+            --warnings default \
+            --output-dir build/esp32 \
+            firmware_v2/ESP32_MainController
+
+      - name: Upload compiled ESP32 binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-esp32-main-controller
+          path: build/esp32/*.bin
+          retention-days: 7
+
+  build-arduino:
+    name: Build Arduino Relay Controller (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - board: uno
+            label: Arduino Uno
+            fqbn: arduino:avr:uno
+            flag: -DBOARD_ARDUINO_UNO
+          - board: mega
+            label: Arduino Mega 2560
+            fqbn: arduino:avr:mega
+            flag: -DBOARD_ARDUINO_MEGA
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache Arduino AVR core
+        uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: ${{ runner.os }}-avr-v1
+          restore-keys: |
+            ${{ runner.os }}-avr-
+
+      - name: Install Arduino AVR core
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+
+      - name: Compile Arduino_RelayController (${{ matrix.label }})
+        run: |
+          arduino-cli compile \
+            --fqbn ${{ matrix.fqbn }} \
+            --build-property "compiler.cpp.extra_flags=${{ matrix.flag }}" \
+            --warnings default \
+            --output-dir build/arduino-${{ matrix.board }} \
+            firmware_v2/Arduino_RelayController
+
+      - name: Upload compiled Arduino binary (${{ matrix.board }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-arduino-${{ matrix.board }}
+          path: build/arduino-${{ matrix.board }}/*.hex
+          retention-days: 7

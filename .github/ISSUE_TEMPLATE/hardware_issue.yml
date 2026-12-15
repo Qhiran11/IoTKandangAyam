@@ -1,0 +1,55 @@
+name: "⚡ Masalah Hardware / Wiring / Sensor / KiCad"
+description: "Laporkan masalah rangkaian listrik, pembacaan sensor (DS18B20/DHT/MQ/Ultrasonik), relay, atau skema KiCad."
+title: "[Hardware]: "
+labels: ["hardware", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **⚠️ PERINGATAN KESELAMATAN LISTRIK AC 220V:** Selalu cabut steker PLN sebelum menyentuh kabel, relay, atau box panel.
+
+  - type: dropdown
+    id: subsystem
+    attributes:
+      label: "Subsistem Hardware yang Terdampak"
+      options:
+        - "Sensor Suhu 4x DS18B20 Waterproof"
+        - "Sensor Suhu & Kelembapan DHT22 / Modul V182"
+        - "Sensor Gas MQ-135 / MQ-137"
+        - "Sensor Ultrasonik JSN-SR04T / HC-SR04 + Float Switch"
+        - "Modul Relay 4-Channel & Aktuator (Pompa/Kipas/Lampu)"
+        - "Catu Daya (PSU 12V / Buck Converter 5V / Brownout / EMI)"
+        - "Komunikasi UART ESP32 <-> Arduino"
+        - "Skema KiCad / PCB / BOM"
+    validations:
+      required: true
+
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: "Gejala di Lapangan"
+      description: "Jelaskan gejala yang diamati (contoh: DS18B20 terbaca -127, ESP32 reboot saat pompa mati, dsb.)."
+    validations:
+      required: true
+
+  - type: textarea
+    id: measurements
+    attributes:
+      label: "Hasil Pengukuran Multimeter & Konfigurasi Wiring"
+      placeholder: |
+        - Tegangan output PSU 12V: ... V
+        - Tegangan output Buck Converter 5V: ... V
+        - Tegangan pin VCC sensor: ... V
+        - Panjang kabel sensor: ... meter
+
+  - type: checkboxes
+    id: safety_audit
+    attributes:
+      label: "Checklist Proteksi Hardware (Centang yang Sudah Terpasang)"
+      options:
+        - label: "MCB 1P 2A terpasang pada jalur Fasa (L) AC 220V"
+        - label: "Dioda Flyback 1N5408 terpasang paralel terbalik pada Pompa 12V DC (R1 & R3)"
+        - label: "RC Snubber terpasang paralel COM-NO pada beban AC 220V (R2 / R4)"
+        - label: "Voltage Divider 1k/2k terpasang pada Gas AO, ECHO Ultrasonik (jika 5V), dan TX Arduino"
+        - label: "Resistor Pull-Up 4.7kΩ terpasang dicabang ke +3.3V pada setiap jalur DS18B20"
+        - label: "Seluruh GND (PSU 12V, Buck 5V, ESP32, Arduino, Relay, Sensor) disatukan (Common GND)"

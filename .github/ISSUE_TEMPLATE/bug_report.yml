@@ -1,0 +1,88 @@
+name: "🐛 Laporan Bug (Firmware / API / Software)"
+description: "Laporkan bug pada kode ESP32, Arduino Relay Controller, integrasi API banuamanu.id, atau CI/CD."
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih telah melaporkan bug! Sebelum membuat issue, pastikan Anda sudah memeriksa
+        [Panduan & Troubleshooting](https://github.com/Qhiran11/KandangAyam/blob/main/docs/02_PANDUAN_PENGGUNAAN_DAN_INSTALASI.md) dan **jangan pernah menyertakan API Key atau password Wi-Fi asli** di dalam log.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: "Komponen yang Bermasalah"
+      options:
+        - "ESP32 Main Controller (firmware_v2/ESP32_MainController)"
+        - "Arduino Relay Safety Controller (firmware_v2/Arduino_RelayController)"
+        - "Integrasi REST API banuamanu.id"
+        - "WiFiManager / Captive Portal / NTP"
+        - "GitHub Actions / Dokumentasi"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: board
+    attributes:
+      label: "Board / Arsitektur yang Digunakan"
+      options:
+        - "Dual-MCU: ESP32 + Arduino Mega 2560"
+        - "Dual-MCU: ESP32 + Arduino Uno (SoftwareSerial)"
+        - "Single-MCU: ESP32 Langsung (USE_ARDUINO_SLAVE = false)"
+        - "Lainnya / Hanya Software"
+    validations:
+      required: true
+
+  - type: input
+    id: firmware_version
+    attributes:
+      label: "Versi Firmware & Core Arduino"
+      placeholder: "Contoh: v2.0.0-banuamanu | ESP32 Core 3.0.7 | ArduinoJson 7.2.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Deskripsi Bug"
+      description: "Jelaskan masalah yang terjadi secara jelas dan ringkas."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Langkah Reproduksi"
+      placeholder: |
+        1. Upload firmware ke ESP32...
+        2. Hubungkan sensor...
+        3. Ketik 'STATUS' di Serial Monitor...
+        4. Terjadi error...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Perilaku yang Diharapkan"
+      description: "Apa yang seharusnya terjadi?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Log Serial Monitor / Respons HTTP (Sensor Kredensial Rahasia!)"
+      render: text
+      placeholder: "Tempel output perintah 'STATUS' (115200 bps) di sini — pastikan API Key sudah disensor."
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Verifikasi Awal"
+      options:
+        - label: "Saya sudah memastikan tidak ada API Key / password Wi-Fi asli dalam laporan ini."
+          required: true
+        - label: "Saya sudah membaca matriks troubleshooting di docs/02_PANDUAN_PENGGUNAAN_DAN_INSTALASI.md."
+          required: true

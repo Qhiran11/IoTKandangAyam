@@ -1,0 +1,82 @@
+name: Release Firmware & Hardware Package
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Nama tag rilis (contoh: v2.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build Binaries & Publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 & AVR cores + libraries
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install arduino:avr
+          arduino-cli lib install \
+            "OneWire" \
+            "DallasTemperature" \
+            "DHT sensor library" \
+            "Adafruit Unified Sensor" \
+            "ArduinoJson" \
+            "WiFiManager"
+
+      - name: Build ESP32, Arduino Uno & Arduino Mega binaries
+        run: |
+          mkdir -p release_assets/esp32 release_assets/uno release_assets/mega
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32 \
+            --output-dir release_assets/esp32 \
+            firmware_v2/ESP32_MainController
+          arduino-cli compile \
+            --fqbn arduino:avr:uno \
+            --build-property "compiler.cpp.extra_flags=-DBOARD_ARDUINO_UNO" \
+            --output-dir release_assets/uno \
+            firmware_v2/Arduino_RelayController
+          arduino-cli compile \
+            --fqbn arduino:avr:mega \
+            --build-property "compiler.cpp.extra_flags=-DBOARD_ARDUINO_MEGA" \
+            --output-dir release_assets/mega \
+            firmware_v2/Arduino_RelayController
+
+      - name: Package Release Bundle & Checksums
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag_name }}"
+          fi
+          mkdir -p dist
+          cp release_assets/esp32/ESP32_MainController.ino.bin "dist/BanuaManu_ESP32_MainController_${TAG}.bin"
+          cp release_assets/uno/Arduino_RelayController.ino.hex "dist/BanuaManu_ArduinoUno_RelayController_${TAG}.hex"
+          cp release_assets/mega/Arduino_RelayController.ino.hex "dist/BanuaManu_ArduinoMega_RelayController_${TAG}.hex"
+          cp 3dDesign/Kandang_Ayam_IoT_KiCad.zip "dist/BanuaManu_KiCad_Schematic_${TAG}.zip"
+          cp docs/BOM_v2_Lengkap.csv "dist/BanuaManu_BOM_${TAG}.csv"
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -la dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
+          name: "BanuaManu Smart Layer Coop ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}"
+          generate_release_notes: true
+          files: |
+            dist/*

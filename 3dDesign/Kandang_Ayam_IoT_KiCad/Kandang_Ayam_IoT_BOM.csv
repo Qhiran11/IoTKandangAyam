@@ -1,0 +1,18 @@
+Reference,Value / Komponen,Qty,Keterangan / Fungsi,Rekomendasi Footprint PCB
+U1,ESP32 Dev Module (30-pin),1,"Otak Wi-Fi + Baca 4x DS18B20, DHT11, Gas MQ",PinHeader 2x15 (2.54mm) / Socket ESP32
+U2,Arduino Mega 2560,1,Kontrol Modul Relay 4-Ch via UART Serial1 (Pin 18/19),Board Eksternal / PinHeader 2.54mm
+M1,Modul Relay 4 Channel 5V Optocoupler,1,"Kontrol Pompa 12V, Kipas 220V, Lampu 220V, Spare",PinHeader 1x06 + Screw Terminal 5.0mm
+"M2, M3",Modul RC Snubber (5-400V AC),2,Peredam lonjakan induksi paralel COM-NO Kipas & Lampu,Terminal Blok 2-Pin 5.0mm
+"J1, J2, J3, J4",Sensor Suhu Waterproof DS18B20,4,"Deteksi suhu 4 titik kandang (Pin D4, D18, D19, D21)",PinHeader / JST-XH 3-Pin 2.54mm
+J5,Sensor DHT11 (atau DHT22),1,"Deteksi suhu & kelembapan udara (Pin D33, VCC 3.3V)",PinHeader / JST-XH 3-Pin 2.54mm
+J6,Sensor Gas MQ-135 / MQ-2 (Pin AO),1,"Deteksi gas amonia analog (Pin D32 ADC1, VCC 5V)",PinHeader / JST-XH 3-Pin 2.54mm
+"R1, R2, R3, R4",Resistor 4.7k Ohm 1/4W,4,Resistor Pull-up 1-Wire DS18B20 ke +3V3,Axial THT P10.16mm / SMD 0805
+"R5, R7",Resistor 1k Ohm 1/4W,2,Voltage Divider 5V->3.3V (Gas AO & Mega TX1),Axial THT P10.16mm / SMD 0805
+"R6, R8",Resistor 2k Ohm 1/4W,2,Voltage Divider 5V->3.3V ke GND (Gas AO & Mega TX1),Axial THT P10.16mm / SMD 0805
+J10,Input Listrik PLN AC 220V,1,"Sumber listrik utama (L, N, PE)",Terminal Blok 3-Pin 5.08mm (High Voltage)
+F1,MCB 2A 1P / Fuse 2A 250VAC,1,Proteksi korsleting & beban lebih di kabel Fasa (L),DIN Rail / Fuse Holder 5x20mm
+PS1,Adaptor Power Supply 12V DC (min 3A-5A),1,Catu daya Pompa 12V & input Step-Down 5V,DC Jack / Terminal Blok 5.08mm
+U3,Step-Down Buck Converter 12V->5V (min 3A),1,"Catu daya stabil 5V untuk ESP32, Mega, Relay, Gas MQ",Modul LM2596 / XL4015 (PinHeader / Terminal)
+C1,Kapasitor Elko 100uF 16V,1,Filter/decoupling rel daya +5V anti-brownout,Radial D6.3mm P2.5mm
+C2,Kapasitor Keramik 100nF (104),1,Filter noise frekuensi tinggi rel daya +5V,Disc P5.0mm / SMD 0805
+"J7, J8, J9","Terminal Beban (Pompa 12V, Kipas, Lampu)",3,Output ke aktuator kandang ayam,Terminal Blok 2-Pin 5.08mm

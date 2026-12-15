@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "🌐 Platform Web BanuaManu.id"
+    url: https://www.banuamanu.id/
+    about: "Buka dashboard pemantauan dan dokumentasi layanan web BanuaManu Smart Layer Coop."
+  - name: "📖 Panduan Instalasi & Troubleshooting"
+    url: https://github.com/Qhiran11/KandangAyam/blob/main/docs/02_PANDUAN_PENGGUNAAN_DAN_INSTALASI.md
+    about: "Periksa matriks troubleshooting dan prosedur kalibrasi sebelum membuka laporan baru."
+  - name: "🔒 Laporkan Kerentanan Keamanan (Security Policy)"
+    url: https://github.com/Qhiran11/KandangAyam/blob/main/SECURITY.md
+    about: "Jangan laporkan celah keamanan API Key / HTTPS / keamanan listrik secara publik — ikuti kebijakan keamanan."
