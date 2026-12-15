@@ -14,6 +14,7 @@ Seluruh standar repositori profesional sudah disediakan secara lengkap:
 | [`.gitattributes`](../.gitattributes) | Menjaga konsistensi line ending (`LF` untuk kode/docs/KiCad, `CRLF` untuk skrip Windows) dan menandai file biner (`.pdf`, `.zip`, `.bin`, `.hex`) agar tidak rusak oleh Git. |
 | [`.editorconfig`](../.editorconfig) | Menyamakan standar indentasi (2 spasi, UTF-8, LF) di VS Code, Arduino IDE, dan editor lain. |
 | [`README.md`](../README.md) | Halaman depan GitHub: ringkasan produk, badge status CI/lisensi, diagram arsitektur, peta pin, quick start, dan indeks dokumentasi. |
+| [`RISET.md`](../RISET.md) | Profil riset resmi untuk portal **Inovasi & Riset UKM Robotech Tadulako** (Universitas Tadulako). |
 | [`CHANGELOG.md`](../CHANGELOG.md) | Catatan riwayat perubahan tiap versi (*Keep a Changelog* + *Semantic Versioning*). |
 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Panduan kontribusi, strategi branch, standar *Conventional Commits*, dan aturan keselamatan firmware/KiCad. |
 | [`SECURITY.md`](../SECURITY.md) | Kebijakan pelaporan kerentanan IoT (*Responsible Disclosure*), hardening produksi, dan peringatan keselamatan listrik AC 220V. |
@@ -37,7 +38,7 @@ Karena direktori lokal awalnya belum diinisialisasi sebagai repositori Git (dan 
 
 ### Langkah 1 — Buat Repositori Kosong di GitHub
 1. Buka [https://github.com/new](https://github.com/new).
-2. Isi **Repository name**: `KandangAyam` (atau `banuamanu-smart-coop`).
+2. Isi **Repository name**: `IoTKandangAyam` (sesuai remote aktif `https://github.com/Qhiran11/IoTKandangAyam.git`).
 3. Pilih visibilitas (**Private** selama pengembangan internal atau **Public** jika open-source).
 4. **Jangan centang** *Add a README*, *Add .gitignore*, atau *Choose a license* (karena seluruh file tersebut sudah tersedia lengkap di proyek lokal Anda!).
 5. Klik **Create repository**.
@@ -61,12 +62,12 @@ git status
 git add .
 git commit -m "chore: inisialisasi repositori BanuaManu Smart Layer Coop v2.0"
 
-# 6. Hubungkan ke remote GitHub & push branch main
-git remote add origin https://github.com/Qhiran11/KandangAyam.git
-git push -u origin main
+# 6. Hubungkan ke remote GitHub & push branch utama (master / main)
+git remote add origin https://github.com/Qhiran11/IoTKandangAyam.git
+git push -u origin master
 ```
 
-> **Tips:** Jika Anda mengganti nama akun/repositori GitHub selain `Qhiran11/KandangAyam`, perbarui URL badge di [`README.md`](../README.md), [`CODEOWNERS`](../.github/CODEOWNERS), dan tautan di [`.github/ISSUE_TEMPLATE/config.yml`](../.github/ISSUE_TEMPLATE/config.yml) serta [`.github/ISSUE_TEMPLATE/bug_report.yml`](../.github/ISSUE_TEMPLATE/bug_report.yml).
+> **Catatan Branch:** Workflow GitHub Actions (`firmware-ci.yml` & `repo-quality.yml`) sudah dikonfigurasi mendukung branch `master`, `main`, dan `develop`. Jika suatu saat Anda mengganti branch default ke `main`, cukup perbarui tautan `blob/master` di `.github/ISSUE_TEMPLATE/`.
 
 ---
 
@@ -131,17 +132,17 @@ Untuk saat ini, ketiga workflow bawaan **tidak memerlukan konfigurasi Secret tam
 
 ```mermaid
 flowchart TD
-    DEV["Developer Push Branch / Buka PR\n(feat/*, fix/*, hw/*, docs/*)"] --> CI1
+    DEV["Developer Push Branch / Buka PR<br/>(feat/*, fix/*, hw/*, docs/*)"] --> CI1
     DEV --> CI2
 
     subgraph CI["Automated Verification (Setiap Push & PR)"]
-        CI1["firmware-ci.yml\n• Build ESP32 (esp32:esp32:esp32)\n• Build Arduino Uno (-DBOARD_ARDUINO_UNO)\n• Build Arduino Mega (-DBOARD_ARDUINO_MEGA)\n• Upload Artefak .bin & .hex"]
-        CI2["repo-quality.yml\n• Cek Kebocoran secrets.h / Private Key\n• Validasi YAML, KiCad JSON & BOM CSV\n• Pinout & Safety Guard (RX2=16, TX2=17, DHT22)\n• Validasi Tautan Relatif Markdown"]
+        CI1["firmware-ci.yml<br/>• Build ESP32 (esp32:esp32:esp32)<br/>• Build Arduino Uno (-DBOARD_ARDUINO_UNO)<br/>• Build Arduino Mega (-DBOARD_ARDUINO_MEGA)<br/>• Upload Artefak .bin & .hex"]
+        CI2["repo-quality.yml<br/>• Cek Kebocoran secrets.h / Private Key<br/>• Validasi YAML, KiCad JSON & BOM CSV<br/>• Pinout & Safety Guard (RX2=16, TX2=17, DHT22)<br/>• Validasi Tautan Relatif Markdown"]
     end
 
-    CI1 & CI2 -->|"Semua Hijau + Review @Qhiran11"| MERGE["Squash & Merge ke main"]
-    MERGE --> TAG["Push Git Tag SemVer\n(contoh: v2.0.0)"]
-    TAG --> REL["release.yml\n• Kompilasi Biner Rilis Final\n• Kemas KiCad ZIP + BOM CSV + SHA256SUMS.txt\n• Publikasi GitHub Release Otomatis"]
+    CI1 & CI2 -->|"Semua Hijau + Review @Qhiran11"| MERGE["Squash & Merge ke master / main"]
+    MERGE --> TAG["Push Git Tag SemVer<br/>(contoh: v2.0.0)"]
+    TAG --> REL["release.yml<br/>• Kompilasi Biner Rilis Final<br/>• Kemas KiCad ZIP + BOM CSV + SHA256SUMS.txt<br/>• Publikasi GitHub Release Otomatis"]
 ```
 
 ### Cara Mengunduh Biner Hasil Build dari GitHub Actions

@@ -2,12 +2,12 @@ name: Firmware Build CI
 
 on:
   push:
-    branches: ["main", "develop"]
+    branches: ["main", "master", "develop"]
     paths:
       - "firmware_v2/**"
       - ".github/workflows/firmware-ci.yml"
   pull_request:
-    branches: ["main", "develop"]
+    branches: ["main", "master", "develop"]
     paths:
       - "firmware_v2/**"
       - ".github/workflows/firmware-ci.yml"

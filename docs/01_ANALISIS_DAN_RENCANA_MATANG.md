@@ -85,34 +85,34 @@ Sebagai bahan pertimbangan agar proyek terstruktur setara standar industri/komer
 ```mermaid
 flowchart LR
     subgraph SENSORS["Layer 1: Akuisisi Sensor Kandang"]
-        DS1["4x DS18B20 Waterproof\n(3 Zona Kandang + 1 Suhu Air/Luar)"]
-        DHT["DHT22 / Modul V182\n(Suhu & Kelembapan Udara)"]
-        GAS["Sensor Gas MQ-135 / MQ-137\n(Indeks Amonia/Bau)"]
-        US["Ultrasonik JSN-SR04T / HC-SR04\n+ Float Switch Pengaman"]
+        DS1["4x DS18B20 Waterproof<br/>(3 Zona Kandang + 1 Suhu Air/Luar)"]
+        DHT["DHT22 / Modul V182<br/>(Suhu & Kelembapan Udara)"]
+        GAS["Sensor Gas MQ-135 / MQ-137<br/>(Indeks Amonia/Bau)"]
+        US["Ultrasonik JSN-SR04T / HC-SR04<br/>+ Float Switch Pengaman"]
     end
 
     subgraph EDGE["Layer 2: Edge Controller (Offline-First)"]
-        ESP["ESP32 Dev Module\n- WiFiManager + NTP Clock\n- Filter Median & Moving Avg\n- Kalkulasi THI & Logika Otomatis\n- HTTPS Client ke banuamanu.id"]
-        ARD["Arduino Mega 2560 / Uno\n- Eksekutor Relay 4-Ch\n- Watchdog Hardware (WDT)\n- Heartbeat Timeout 30s\n- Max Pump Runtime Cutoff"]
+        ESP["ESP32 Dev Module<br/>- WiFiManager + NTP Clock<br/>- Filter Median & Moving Avg<br/>- Kalkulasi THI & Logika Otomatis<br/>- HTTPS Client ke banuamanu.id"]
+        ARD["Arduino Mega 2560 / Uno<br/>- Eksekutor Relay 4-Ch<br/>- Watchdog Hardware (WDT)<br/>- Heartbeat Timeout 30s<br/>- Max Pump Runtime Cutoff"]
     end
 
     subgraph ACT["Layer 3: Aktuator & Proteksi Listrik"]
-        R1["Relay 1: Pompa Mist 12V DC\n(+ Dioda Flyback 1N5408)"]
-        R2["Relay 2: Kipas Exhaust 220V/12V\n(+ RC Snubber jika AC)"]
-        R3["Relay 3: Pompa Air Minum 12V DC\n(+ Dioda Flyback + Float Switch)"]
-        R4["Relay 4: Lampu Fotoperiod LED\n(+ RC Snubber jika AC)"]
+        R1["Relay 1: Pompa Mist 12V DC<br/>(+ Dioda Flyback 1N5408)"]
+        R2["Relay 2: Kipas Exhaust 220V/12V<br/>(+ RC Snubber jika AC)"]
+        R3["Relay 3: Pompa Air Minum 12V DC<br/>(+ Dioda Flyback + Float Switch)"]
+        R4["Relay 4: Lampu Fotoperiod LED<br/>(+ RC Snubber jika AC)"]
     end
 
     subgraph CLOUD["Layer 4: Platform Web banuamanu.id"]
-        API["REST API HTTPS\n/api/v1/telemetry & /config"]
-        DB["Database Time-Series\n& Alert Engine (WA/Telegram)"]
-        WEB["Dashboard Web Pemilik\nMonitoring, Grafik, Mode Auto/Manual"]
+        API["REST API HTTPS<br/>/api/v1/telemetry & /config"]
+        DB["Database Time-Series<br/>& Alert Engine (WA/Telegram)"]
+        WEB["Dashboard Web Pemilik<br/>Monitoring, Grafik, Mode Auto/Manual"]
     end
 
     DS1 & DHT & GAS & US --> ESP
-    ESP <-->|"UART 9600 bps\n(Command + ACK + Heartbeat)"| ARD
+    ESP <-->|"UART 9600 bps<br/>(Command + ACK + Heartbeat)"| ARD
     ARD --> R1 & R2 & R3 & R4
-    ESP <-->|"Wi-Fi HTTPS JSON\n(Interval 15-30 dtk)"| API
+    ESP <-->|"Wi-Fi HTTPS JSON<br/>(Interval 15-30 dtk)"| API
     API <--> DB <--> WEB
 ```
 

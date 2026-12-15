@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Terima kasih telah melaporkan bug! Sebelum membuat issue, pastikan Anda sudah memeriksa
-        [Panduan & Troubleshooting](https://github.com/Qhiran11/KandangAyam/blob/main/docs/02_PANDUAN_PENGGUNAAN_DAN_INSTALASI.md) dan **jangan pernah menyertakan API Key atau password Wi-Fi asli** di dalam log.
+        [Panduan & Troubleshooting](https://github.com/Qhiran11/IoTKandangAyam/blob/master/docs/02_PANDUAN_PENGGUNAAN_DAN_INSTALASI.md) dan **jangan pernah menyertakan API Key atau password Wi-Fi asli** di dalam log.
 
   - type: dropdown
     id: component

@@ -2,9 +2,9 @@ name: Repository Quality & Safety Checks
 
 on:
   push:
-    branches: ["main", "develop"]
+    branches: ["main", "master", "develop"]
   pull_request:
-    branches: ["main", "develop"]
+    branches: ["main", "master", "develop"]
   workflow_dispatch:
 
 concurrency:
