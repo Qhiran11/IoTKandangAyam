@@ -62,7 +62,7 @@ jobs:
             firmware_v2/ESP32_MainController
 
       - name: Upload compiled ESP32 binaries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firmware-esp32-main-controller
           path: build/esp32/*.bin
@@ -114,7 +114,7 @@ jobs:
             firmware_v2/Arduino_RelayController
 
       - name: Upload compiled Arduino binary (${{ matrix.board }})
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firmware-arduino-${{ matrix.board }}
           path: build/arduino-${{ matrix.board }}/*.hex
