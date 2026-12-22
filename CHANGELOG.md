@@ -9,9 +9,31 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 ## [Unreleased]
 
 ### Planned
-- Pembaruan skema KiCad v2.0 (penambahan jalur JSN-SR04T, Magnetic Float Switch `D27`, Dioda Flyback `1N5408` pada `R1`/`R3`, dan upgrade catu daya 12V 5A–10A).
+- Pembaruan file KiCad `.kicad_sch` v2.1 (4x DHT11, 1x DS18B20, JSN-SR04T, Float Switch `D27`, Dioda Flyback `1N5408`, PSU 12V 5A–10A).
 - Laporan hasil uji *burn-in* 72 jam & validasi lapangan ayam petelur.
 - Dukungan pembaruan firmware jarak jauh (*HTTPS OTA Update*) dari `banuamanu.id`.
+
+---
+
+## [2.1.0] - 2026-12-17
+
+### Added
+- **Dashboard Web Monitoring Lokal HP (`web_ui.h` + `08_local_web_server.ino`):**
+  - ESP32 kini berjalan pada mode **Wi-Fi Dual (`WIFI_AP_STA`)** + **DNS Captive Portal** + **mDNS (`http://banuamanu.local`)**.
+  - Monitoring awal langsung dari browser HP (Chrome/Safari Android & iOS) tanpa instal/build aplikasi dan tanpa kabel OTG: sambungkan HP ke Wi-Fi `BanuaManu-Coop-001` lalu buka **`http://192.168.4.1`**.
+  - Halaman responsif *auto-refresh* tiap 2 detik (4x DHT11, 1x DS18B20, Gas MQ, Level Air Minum, THI), kontrol relay AUTO/MANUAL, reset fault pompa, dan tab **Pengaturan & Wi-Fi** (konfigurasi Wi-Fi rumah, sinkronisasi `banuamanu.id`, & kalibrasi tangki).
+- **Folder Khusus Gambar Rangkaian & Hardware (`hardware/schematics/` & `hardware/bom/`):**
+  - `01_Skema_Utama_Kandang_Ayam_v2.1.png` (& `.svg`) — Skema blok end-to-end v2.1.
+  - `02_Peta_Pin_ESP32_Sensor_v2.1.png` (& `.svg`) — Pinout fisik ESP32 Dev Module 30-Pin.
+  - `03_Rangkaian_Proteksi_Daya_Relay_v2.1.png` (& `.svg`) — Proteksi AC 220V, Flyback DC `1N5408`, Buck 5V, & 3x Voltage Divider `1k/2k`.
+  - `04_Arsitektur_Monitoring_HP_dan_Web.png` (& `.svg`) — Analisis teknis USB OTG vs Wi-Fi AP Local Web Server & Cloud.
+  - `hardware/bom/BOM_v2.1_Lengkap.csv` — BOM terbaru sesuai konfigurasi 4x DHT11 + 1x DS18B20.
+- Perintah CLI baru `JSON` pada `07_cli_diagnostics.ino` untuk memudahkan uji Serial/OTG Terminal.
+
+### Changed
+- **Revisi Konfigurasi Sensor v2.1:** Diubah dari 4x DS18B20 + 1x DHT menjadi **4x DHT11 (`D33, D18, D19, D21`) + 1x DS18B20 Waterproof (`D4`)** dengan konfigurasi tipe per-sensor (`DHT1_TYPE`–`DHT4_TYPE`) dan kalkulasi rata-rata Suhu & Kelembapan 4 zona.
+- Menghapus ketergantungan library eksternal `WiFiManager` karena pengaturan Wi-Fi sudah terintegrasi penuh pada Local Web Server bawaan (kini hanya butuh 4 library eksternal).
+- Memperbarui kontrak payload JSON & skema SQL pada `docs/03_SPESIFIKASI_API_BANUAMANU.md`, seluruh dokumen `docs/`, `README.md`, `RISET.md`, serta *regression guards* pada `.github/workflows/`.
 
 ---
 

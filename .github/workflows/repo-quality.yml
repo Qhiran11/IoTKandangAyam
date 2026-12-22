@@ -116,8 +116,14 @@ jobs:
           checks = [
               (r"#define\s+PIN_UART_RX2\s+16\b", "Regresi pin UART: PIN_UART_RX2 harus 16 (D16)!"),
               (r"#define\s+PIN_UART_TX2\s+17\b", "Regresi pin UART: PIN_UART_TX2 harus 17 (D17)!"),
-              (r"#define\s+DHT_SENSOR_TYPE\s+DHT22\b", "Regresi DHT V182: DHT_SENSOR_TYPE harus DHT22!"),
               (r"#define\s+PIN_GAS_AO\s+32\b", "Regresi ADC1: PIN_GAS_AO harus di GPIO 32 (aman saat Wi-Fi aktif)!"),
+              (r"#define\s+PIN_DS18_WATERPROOF\s+4\b", "Regresi v2.1: PIN_DS18_WATERPROOF harus di GPIO 4 (D4)!"),
+              (r"#define\s+PIN_DHT_ZONA1\s+33\b", "Regresi v2.1: PIN_DHT_ZONA1 harus di GPIO 33 (D33)!"),
+              (r"#define\s+PIN_DHT_ZONA2\s+18\b", "Regresi v2.1: PIN_DHT_ZONA2 harus di GPIO 18 (D18)!"),
+              (r"#define\s+PIN_DHT_ZONA3\s+19\b", "Regresi v2.1: PIN_DHT_ZONA3 harus di GPIO 19 (D19)!"),
+              (r"#define\s+PIN_DHT_ZONA4\s+21\b", "Regresi v2.1: PIN_DHT_ZONA4 harus di GPIO 21 (D21)!"),
+              (r"#define\s+PIN_US_TRIG\s+25\b", "Regresi v2.1: PIN_US_TRIG harus di GPIO 25 (D25)!"),
+              (r"#define\s+PIN_US_ECHO\s+26\b", "Regresi v2.1: PIN_US_ECHO harus di GPIO 26 (D26)!"),
           ]
 
           failed = False

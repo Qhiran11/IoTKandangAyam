@@ -1,75 +1,56 @@
 /*
  * ============================================================================
- * MODUL 02 — WI-FI CAPTIVE PORTAL, TOMBOL RESET WI-FI & WAKTU NTP
- * ============================================================================
- * Bagian dari sketch ESP32_MainController (BanuaManu Smart Layer Coop v2.0).
+ * MODUL 02 — WI-FI DUAL MODE (AP LOKAL HP + STA RUMAH), DNS, mDNS & WAKTU NTP
  * ============================================================================
  */
 
-// ============================================================================
-// WI-FI SETUP (CAPTIVE PORTAL UNTUK PENGGUNA RUMAHAN)
-// ============================================================================
-void setupWiFi() {
-  WiFi.mode(WIFI_STA);
+void setupNetworkAndWebServer() {
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP(LOCAL_AP_SSID, LOCAL_AP_PASSWORD);
+  IPAddress apIp = WiFi.softAPIP();
+  Serial.printf("[AP-HP] Wi-Fi Lokal Aktif! SSID: %s | Pass: %s | IP: %s\n",
+                LOCAL_AP_SSID, LOCAL_AP_PASSWORD, apIp.toString().c_str());
 
-#if USE_WIFI_MANAGER
-  WiFiManager wm;
-  wm.setConfigPortalTimeout(AP_PORTAL_TIMEOUT_S);
-  wm.setConnectTimeout(20);
+  // DNS Captive Portal pada AP agar HP Android/iOS otomatis menawarkan buka dashboard
+  dnsServer.start(53, "*", apIp);
 
-  // Parameter tambahan di Captive Portal agar pemilik rumah bisa isi ID Kandang & Token
-  WiFiManagerParameter pDevId("dev_id", "ID Kandang (dari banuamanu.id)", cfg.deviceId, sizeof(cfg.deviceId) - 1);
-  WiFiManagerParameter pApiKey("api_key", "API Key Perangkat", cfg.apiKey, sizeof(cfg.apiKey) - 1);
-  wm.addParameter(&pDevId);
-  wm.addParameter(&pApiKey);
+  // Sambung ke Wi-Fi rumah (non-blocking) jika sudah pernah dikonfigurasi
+  connectStaIfConfigured();
 
-  Serial.println("[WIFI] Menghubungkan Wi-Fi (atau buka portal BanuaManu-Coop-Setup)...");
-  if (wm.autoConnect(AP_SETUP_SSID, AP_SETUP_PASSWORD)) {
-    Serial.print("[WIFI] Terhubung! IP: ");
-    Serial.println(WiFi.localIP());
-
-    // Simpan jika pengguna mengubah ID/API Key lewat portal
-    if (strcmp(cfg.deviceId, pDevId.getValue()) != 0 ||
-        strcmp(cfg.apiKey, pApiKey.getValue()) != 0) {
-      strncpy(cfg.deviceId, pDevId.getValue(), sizeof(cfg.deviceId) - 1);
-      strncpy(cfg.apiKey, pApiKey.getValue(), sizeof(cfg.apiKey) - 1);
-      saveConfig();
-    }
-  } else {
-    Serial.println("[WIFI] Portal timeout — masuk mode OFFLINE-FIRST! Otomatisasi kandang tetap aktif.");
-  }
-#else
-  Serial.printf("[WIFI] Menghubungkan ke %s...\n", STATIC_WIFI_SSID);
-  WiFi.begin(STATIC_WIFI_SSID, STATIC_WIFI_PASS);
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 15000UL) {
-    delay(300);
-    Serial.print(".");
-  }
-  Serial.println();
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("[WIFI] Terhubung! IP: ");
-    Serial.println(WiFi.localIP());
-  } else {
-    Serial.println("[WIFI] Gagal konek — jalan mode OFFLINE-FIRST.");
-  }
-#endif
+  // Rute Web Server Lokal (Port 80 — handler ada di 08_local_web_server.ino)
+  webServer.on("/", HTTP_GET, handleHttpRoot);
+  webServer.on("/api/status", HTTP_GET, handleHttpStatus);
+  webServer.on("/api/control", HTTP_POST, handleHttpControl);
+  webServer.on("/api/settings", HTTP_POST, handleHttpSettings);
+  webServer.onNotFound([]() {
+    webServer.sendHeader("Location", String("http://") + WiFi.softAPIP().toString() + "/", true);
+    webServer.send(302, "text/plain", "");
+  });
+  webServer.begin();
+  Serial.println("[WEB-LOKAL] HTTP Server aktif pada port 80.");
 }
 
-// ============================================================================
-// TOMBOL FISIK RESET WI-FI (TAHAN 5 DETIK PADA PIN_BTN_WIFI_RESET)
-// ============================================================================
+void connectStaIfConfigured() {
+  if (strlen(cfg.staSsid) > 0) {
+    Serial.printf("[WIFI-STA] Menghubungkan ke Wi-Fi rumah: %s\n", cfg.staSsid);
+    WiFi.begin(cfg.staSsid, cfg.staPass);
+    lastWifiRetryMs = millis();
+  } else {
+    Serial.println("[WIFI-STA] Wi-Fi rumah belum diset — berjalan pada mode Monitor Lokal HP.");
+  }
+}
+
 void checkWiFiResetButton() {
   if (digitalRead(PIN_BTN_WIFI_RESET) == LOW) {
     if (btnPressStartMs == 0) {
       btnPressStartMs = millis();
     } else if (millis() - btnPressStartMs >= 5000UL) {
-      Serial.println("[WIFI] Tombol reset ditahan 5 detik — menghapus kredensial Wi-Fi & restart...");
-#if USE_WIFI_MANAGER
-      WiFiManager wm;
-      wm.resetSettings();
-#endif
-      delay(500);
+      Serial.println("[WIFI] Reset tombol 5 detik -> Menghapus kredensial Wi-Fi STA...");
+      cfg.staSsid[0] = '\0';
+      cfg.staPass[0] = '\0';
+      cfg.cloudEnabled = false;
+      saveConfig();
+      delay(400);
       ESP.restart();
     }
   } else {
@@ -77,12 +58,9 @@ void checkWiFiResetButton() {
   }
 }
 
-// ============================================================================
-// HELPER WAKTU NTP UNTUK JADWAL FOTOPERIOD AYAM PETELUR
-// ============================================================================
 bool getCurrentMinutesOfDay(int& minutesOut) {
-  struct tm timeinfo;
-  if (!getLocalTime(&timeinfo, 10)) return false;
-  minutesOut = (timeinfo.tm_hour * 60) + timeinfo.tm_min;
+  struct tm ti;
+  if (!getLocalTime(&ti, 10)) return false;
+  minutesOut = (ti.tm_hour * 60) + ti.tm_min;
   return true;
 }

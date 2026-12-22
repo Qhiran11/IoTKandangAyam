@@ -1,6 +1,6 @@
-# Panduan Instalasi, Kalibrasi, Penggunaan & Pemeliharaan — Smart Layer Coop (`BanuaManu.id` v2.0)
+# Panduan Instalasi, Kalibrasi, Penggunaan & Pemeliharaan — Smart Layer Coop (`BanuaManu.id` v2.1)
 
-Dokumen ini merupakan panduan praktis langkah demi langkah mulai dari perakitan kelistrikan, instalasi kode program, kalibrasi sensor, pengoperasian untuk pemilik rumah (*end-user*), hingga *troubleshooting* dan SOP perawatan kandang ayam petelur.
+Dokumen ini merupakan panduan praktis langkah demi langkah untuk konfigurasi terbaru (**4x DHT11 + 1x DS18B20 Waterproof + Gas MQ + Ultrasonik**) lengkap dengan **Monitoring Lokal lewat Browser HP (`http://192.168.4.1`)**. Referensi visual gambar rangkaian tersedia di folder [`hardware/schematics/`](../hardware/schematics/).
 
 ---
 
@@ -21,13 +21,15 @@ Dokumen ini merupakan panduan praktis langkah demi langkah mulai dari perakitan 
 6. **Common Ground (GND):** Satukan semua jalur GND (PSU 12V, Buck 5V, ESP32, Arduino, Modul Relay, semua sensor).
 7. **Box Panel IP65 & Spacer Nilon:** Bagian bawah PCB modul relay terbuka dan beraliran 220V! Wajib pasang spacer plastik dan simpan seluruh kontroler di dalam box kedap percikan air.
 
-### A.2 Rangkaian Pengaman Logika (3 Jalur Voltage Divider + 4 Jalur Pull-Up)
+### A.2 Rangkaian Pengaman Logika (3 Jalur Voltage Divider + 1 Jalur Pull-Up DS18B20)
 
-1. **4x Sensor Suhu DS18B20 (`D4, D18, D19, D21`) — Pull-Up Dicabang (BUKAN Diseri!):**
+*(Lihat ilustrasi detail pada [`hardware/schematics/03_Rangkaian_Proteksi_Daya_Relay_v2.1.png`](../hardware/schematics/03_Rangkaian_Proteksi_Daya_Relay_v2.1.png).)*
+
+1. **1x Sensor Suhu Waterproof DS18B20 (`D4`) — Pull-Up Dicabang (BUKAN Diseri!):**
    ```text
    Merah  -> +3.3V ESP32
    Hitam  -> GND
-   Kuning --------+-------- Pin GPIO ESP32 (D4 / D18 / D19 / D21)
+   Kuning --------+-------- Pin D4 ESP32
                   |
              [Resistor 4.7kΩ]
                   |
@@ -45,9 +47,11 @@ Dokumen ini merupakan panduan praktis langkah demi langkah mulai dari perakitan 
                                                   |
                                                  GND
    ```
-3. **Sensor DHT11 Modul PCB V182 (`D33`):**
-   - Perhatikan cetakan PCB hitam V182: **`+` = 3.3V** (pinggir), **`out` = D33** (tengah), **`-` = GND** (pinggir lainnya).
-   - Panjang kabel sebaiknya `< 1.5 meter`.
+3. **4x Sensor DHT11 (`D33, D18, D19, D21`):**
+   - `DHT11 #1` (Zona Kiri) → `D33` | `DHT11 #2` (Tengah) → `D18` | `DHT11 #3` (Kanan) → `D19` | `DHT11 #4` (Atas/Luar) → `D21`.
+   - Semua VCC ke `+3.3V` ESP32 dan GND ke Common GND.
+   - **Perhatian Modul PCB V182:** Urutan pin PCB hitam V182 adalah **`+` = 3.3V** (pinggir), **`out` = DATA** (tengah), **`-` = GND** (pinggir satunya). Jika terbaca `1.50°C / 24.1%`, ubah `DHTx_TYPE` sensor tersebut di `config.h` menjadi `DHT22`.
+   - Panjang kabel DHT11 pada 3.3V sebaiknya **≤ 1.5–2 meter**, dan lindungi dari semprotan embun langsung dengan rumah plastik/jaring berventilasi hadap bawah.
 4. **Sensor Ultrasonik JSN-SR04T (`D25 TRIG`, `D26 ECHO`):**
    - Pasang probe di tengah tutup tangki air minum menghadap lurus ke permukaan air.
    - **Kritis (Blind Spot):** Sisakan jarak kosong minimal **25 cm** antara muka probe dan batas permukaan air tertinggi (*100% penuh*). Jika tangki pendek, tambahkan pipa ekstensi PVC 10–15 cm di atas tutup tangki tempat probe dipasang!
@@ -60,14 +64,14 @@ Dokumen ini merupakan panduan praktis langkah demi langkah mulai dari perakitan 
 
 ## Bagian B — Instalasi Software & Upload Kode Program
 
-### B.1 Persiapan Arduino IDE & Library
+### B.1 Persiapan Arduino IDE & Library (Hanya 4 Library Eksternal!)
 1. Pasang **Arduino IDE 2.x** dan tambahkan Board Manager **ESP32 by Espressif Systems** (mendukung versi 2.x maupun 3.x).
-2. Buka **Library Manager** (`Ctrl+Shift+I`) lalu instal library berikut:
+2. Buka **Library Manager** (`Ctrl+Shift+I`) lalu instal **4 library** berikut:
    - `OneWire` by Paul Stoffregen
    - `DallasTemperature` by Miles Burton
    - `DHT sensor library` by Adafruit (+ terima instalasi `Adafruit Unified Sensor`)
    - `ArduinoJson` by Benoit Blanchon (v6 atau v7 — kode otomatis kompatibel keduanya!)
-   - `WiFiManager` by tzapu (untuk fitur Captive Portal Wi-Fi rumahan)
+   - *(Catatan v2.1: Tidak perlu lagi `WiFiManager`! Local Web Server HP, Captive Portal DNS, dan halaman pengaturan Wi-Fi sudah dibangun memakai library bawaan ESP32.)*
 
 ### B.2 Upload Firmware 1 — Arduino Relay Safety Controller
 1. Buka file `firmware_v2/Arduino_RelayController/Arduino_RelayController.ino`.
@@ -77,27 +81,30 @@ Dokumen ini merupakan panduan praktis langkah demi langkah mulai dari perakitan 
 3. Pilih Board & Port COM yang sesuai → klik **Upload**.
 4. **Uji Cepat Arduino:** Buka Serial Monitor (`115200 bps`, Line Ending `Newline`), ketik `SET:0,1,0,0` lalu Enter → pastikan Relay 2 (Kipas) berbunyi *klik* dan LED IN2 menyala, lalu ketik `ALL:0` untuk mematikan kembali.
 
-### B.3 Upload Firmware 2 — ESP32 Main Controller
+### B.3 Upload Firmware 2 — ESP32 Main Controller (v2.1)
 1. **Siapkan Kredensial Lokal secara Aman (Disarankan untuk Pengguna Git/GitHub):**
    - Salin `firmware_v2/ESP32_MainController/secrets.h.example` menjadi `firmware_v2/ESP32_MainController/secrets.h`.
-   - Isi `DEVICE_ID`, `DEVICE_API_KEY` (dari dashboard `banuamanu.id`), serta `AP_SETUP_PASSWORD` unik di dalam `secrets.h`. File ini otomatis diabaikan `.gitignore` agar kredensial tidak bocor ke GitHub.
-2. Buka file `firmware_v2/ESP32_MainController/ESP32_MainController.ino` di Arduino IDE — seluruh tab modul (`01_system_storage.ino` s.d. `07_cli_diagnostics.ino`, `config.h`, dan `secrets.h`) akan otomatis terbuka dan digabung saat kompilasi.
+   - Isi `DEVICE_ID`, `DEVICE_API_KEY` (dari dashboard `banuamanu.id`), serta `LOCAL_AP_PASSWORD` unik di dalam `secrets.h`. File ini otomatis diabaikan `.gitignore` agar kredensial tidak bocor ke GitHub.
+2. Buka file `firmware_v2/ESP32_MainController/ESP32_MainController.ino` di Arduino IDE — seluruh tab modul (`01_system_storage.ino` s.d. `08_local_web_server.ino`, `config.h`, `web_ui.h`, dan `secrets.h`) akan otomatis terbuka dan digabung saat kompilasi.
 3. Sesuaikan nilai non-rahasia di tab `config.h`:
+   - `DHT1_TYPE` s/d `DHT4_TYPE` (`DHT11`, atau ubah ke `DHT22` khusus modul biru PCB V182).
    - `GMT_OFFSET_SEC`: `25200` untuk **WIB (+7)**, `28800` untuk **WITA (+8)**, `32400` untuk **WIT (+9)**.
    - `DEFAULT_TANK_FULL_CM` & `DEFAULT_TANK_EMPTY_CM` sesuai ukuran fisik tangki air minum Anda.
    - Untuk produksi komersial, ubah `#define HTTPS_SKIP_CERT_VERIFY false` dan lengkapi sertifikat Root CA (lihat [`SECURITY.md`](../SECURITY.md)).
 4. Pilih Board **ESP32 Dev Module** & Port COM ESP32 → klik **Upload**.
-5. Buka Serial Monitor (`115200 bps`, Line Ending `Newline`). Ketik `STATUS` untuk melihat pembacaan seluruh sensor sekaligus!
+5. **Uji Langsung di Browser HP:** Sambungkan Wi-Fi HP ke **`BanuaManu-Coop-001`** → buka Chrome/Safari → ketik **`http://192.168.4.1`**! (Anda juga tetap bisa mengetik `STATUS` atau `JSON` di Serial Monitor `115200 bps`.)
 
 ---
 
 ## Bagian C — Prosedur Kalibrasi Sebelum Dipasang ke Kandang
 
-### C.1 Kalibrasi 4x Sensor Suhu DS18B20 & DHT22 (V182)
-1. Letakkan keempat probe DS18B20 dan sensor DHT berdekatan di ruangan yang sama selama 5 menit.
-2. Ketik `STATUS` di Serial Monitor ESP32.
-3. Pastikan keempat probe terbaca wajar (tidak `nan` / `-127` / `85.00`) dengan selisih antar probe `< 1.0°C`.
-4. Beri label fisik di kabel masing-masing probe (`Z1-KIRI`, `Z2-TENGAH`, `Z3-KANAN`, `Z4-AIR`).
+### C.1 Kalibrasi 4x DHT11 & 1x DS18B20 Waterproof
+1. Letakkan keempat modul DHT11 dan 1 probe DS18B20 berdekatan di ruangan yang sama selama 5 menit.
+2. Buka **`http://192.168.4.1`** di browser HP (atau ketik `STATUS` di Serial Monitor ESP32).
+3. Pastikan keempat DHT11 dan 1 DS18B20 terbaca normal:
+   - Jika ada DHT11 yang terbaca `1.5°C / 24%`, berarti modul tersebut memakai protokol 16-bit PCB V182 → ubah `DHTx_TYPE` sensor tersebut menjadi `DHT22` di `config.h`.
+   - Jika DS18B20 terbaca `TIDAK TERDETEKSI`, cek resistor pull-up `4.7 kΩ` pada Pin `D4` ke `+3.3V`.
+4. Beri label fisik di kabel masing-masing sensor (`DHT1-KIRI`, `DHT2-TENGAH`, `DHT3-KANAN`, `DHT4-ATAS`, `DS18-AIR`).
 
 ### C.2 Kalibrasi Sensor Gas MQ-135 / MQ-137
 1. Nyalakan sistem di **udara luar yang bersih dan terbuka** selama minimal **5–10 menit** (idealnya *burn-in* pertama kali selama 24 jam jika sensor masih baru dari pabrik).
@@ -119,18 +126,21 @@ Dokumen ini merupakan panduan praktis langkah demi langkah mulai dari perakitan 
 
 ## Bagian D — Panduan Penggunaan untuk Pemilik Rumah (*End-User Guide*)
 
-### D.1 Menyiapkan Kandang di Rumah Baru (Pertama Kali)
-1. Letakkan kandang di area teduh/semi-terbuka dengan sirkulasi udara baik (hindari sinar matahari langsung menyorot tangki air minum).
-2. Pastikan tangki sumber air (untuk pompa minum & misting) sudah terisi air bersih.
-3. Colokkan steker listrik kandang ke stopkontak rumah dan naikkan tuas **MCB 2A** di dalam/samping box panel.
-4. **Menghubungkan ke Wi-Fi Rumah (Tanpa Coding!):**
-   - Ambil HP Anda → buka Pengaturan Wi-Fi → sambungkan ke jaringan **`BanuaManu-Coop-Setup`** (password: `banuamanu123`).
-   - Halaman setup akan terbuka otomatis (jika tidak, buka browser ke `http://192.168.4.1`).
-   - Klik **Configure WiFi**, pilih Wi-Fi rumah Anda, masukkan password Wi-Fi, lalu masukkan **ID Kandang** & **API Key** yang tertera di akun Anda pada `https://www.banuamanu.id/`.
-   - Klik **Save** → kandang otomatis tersambung dan mulai mengirim data ke website dalam 20 detik!
-5. **Mengganti Wi-Fi Rumah di Kemudian Hari:** Cukup tahan tombol Reset Wi-Fi (`GPIO 14`) di box panel selama **5 detik** hingga ESP32 restart dan memunculkan kembali jaringan `BanuaManu-Coop-Setup`.
+### D.1 Monitoring Awal Langsung dari Browser HP (Tanpa Internet & Tanpa Aplikasi!)
+1. Letakkan kandang di area teduh/semi-terbuka, pastikan tangki sumber air terisi, lalu nyalakan listrik & naikkan **MCB 2A**.
+2. Ambil HP Anda (Android atau iPhone) → buka Pengaturan Wi-Fi → sambungkan ke **`BanuaManu-Coop-001`** (password: **`banuamanu123`**). *(Jika HP menampilkan "Tidak ada internet, tetap terhubung?", pilih **Tetap Terhubung / Keep Wi-Fi**.)*
+3. Buka Chrome atau Safari di HP → ketik **`http://192.168.4.1`** (atau ketuk notifikasi Captive Portal yang muncul otomatis).
+4. **Dashboard Lokal Real-Time langsung terbuka!** Pantau 4x DHT11, 1x DS18B20, Gas MQ, Level Air Minum, THI, serta ubah mode **AUTO / MANUAL** untuk menguji tiap relay langsung dari layar HP.
 
-### D.2 Membaca Status di Website `https://www.banuamanu.id/`
+### D.2 Menghubungkan ke Wi-Fi Rumah & Website `https://www.banuamanu.id/` (Saat Siap Online)
+1. Pada halaman **`http://192.168.4.1`** di browser HP, ketuk tab **`Pengaturan & Wi-Fi`**.
+2. Masukkan **Nama Wi-Fi Rumah (SSID)** dan **Password Wi-Fi Rumah**.
+3. Centang **`Aktifkan kirim data otomatis ke banuamanu.id`**, lalu masukkan **Device ID** dan **API Key** Anda.
+4. Anda juga dapat mengatur jarak penuh/kosong tangki (`cm`) dan ambang batas suhu di halaman yang sama, lalu klik **`Simpan Pengaturan ke ESP32`**.
+5. Setelah tersambung ke Wi-Fi rumah, selain dipantau jarak jauh lewat `https://www.banuamanu.id/`, dashboard lokal tetap bisa dibuka dari rumah lewat **`http://banuamanu.local`** maupun via Wi-Fi AP `http://192.168.4.1`.
+6. **Reset Wi-Fi Rumah:** Tahan tombol Reset (`GPIO 14`) selama **5 detik** untuk menghapus kredensial Wi-Fi rumah dan kembali ke mode lokal.
+
+### D.3 Membaca Status di Dashboard Lokal & Website `https://www.banuamanu.id/`
 - **Status Termal (`NYAMAN` / `WASPADA` / `HEAT_STRESS`):**
   - Hijau (`NYAMAN`): Suhu < 28°C dan THI < 72. Kondisi ideal ayam bertelur.
   - Kuning (`WASPADA`): Suhu 28–30°C atau THI 72–75. Kipas otomatis aktif.
@@ -146,23 +156,25 @@ Dokumen ini merupakan panduan praktis langkah demi langkah mulai dari perakitan 
 
 ## Bagian E — Checklist Pra-Penyalaan & Matriks Troubleshooting
 
-### E.1 Checklist Pra-Penyalaan (Pre-Power Audit v2.0)
+### E.1 Checklist Pra-Penyalaan (Pre-Power Audit v2.1)
 - [ ] Kabel Fasa (L) PLN sudah dicek dengan tespen dan melewati MCB 2A.
 - [ ] RC Snubber terpasang paralel pada `COM–NO` untuk semua beban AC 220V.
 - [ ] Dioda Flyback `1N5408` terpasang paralel terbalik (garis putih ke `+12V`) pada Pompa Mist & Pompa Air Minum.
 - [ ] Output Buck Converter sudah diukur multimeter tepat **5.00V DC**.
 - [ ] Ketiga Voltage Divider (`1kΩ & 2kΩ`) terpasang pada: `Gas AO -> D32`, `ECHO -> D26`, dan `TX Arduino -> D16`.
-- [ ] Keempat resistor Pull-Up `4.7 kΩ` terpasang dicabang (bukan seri) ke `+3.3V` pada `D4, D18, D19, D21`.
+- [ ] 1x Resistor Pull-Up `4.7 kΩ` untuk DS18B20 (`D4`) sudah terpasang dicabang ke `+3.3V` (bukan diseri).
+- [ ] Keempat sensor DHT11 (`D33, D18, D19, D21`) mendapat VCC `+3.3V`, urutan pin sesuai PCB, dan terlindung dari semprotan embun langsung.
 - [ ] Seluruh GND terhubung menjadi satu Common Ground.
 - [ ] Pengujian putus kabel UART: dalam 30 detik Arduino mematikan `R1` & `R3` serta menyalakan `R2` (Kipas).
 
 ### E.2 Matriks Troubleshooting Lapangan
 | Gejala | Kemungkinan Penyebab | Solusi |
 |---|---|---|
-| DS18B20 terbaca `nan` / `-127°C` | Resistor 4.7kΩ dipasang seri (salah), belum terpasang, atau kabel data putus. | Cabang resistor 4.7kΩ dari pin Data ke `+3.3V`, cek sambungan kabel kuning. |
+| DS18B20 terbaca `nan` / `-127°C` | Resistor 4.7kΩ dipasang seri (salah), belum terpasang, atau kabel data putus. | Cabang resistor 4.7kΩ dari pin Data (`D4`) ke `+3.3V`, cek sambungan kabel kuning. |
 | DS18B20 terbaca `85.00°C` terus | Kabel VCC/GND longgar atau daya 3.3V drop. | Perkuat sambungan kabel merah/hitam, cek tegangan 3.3V ESP32. |
-| DHT22 terbaca `1.50°C` / `24.1%` | Tipe sensor di `config.h` masih `DHT11` padahal modul V182 memakai protokol `DHT22`. | Pastikan `#define DHT_SENSOR_TYPE DHT22`. |
-| DHT22 terbaca `nan` | Pin PCB V182 tertukar (`+`, `out`, `-`) atau kabel terlalu panjang (>2m). | Cek urutan pin PCB hitam V182, perpendek kabel, cek `INPUT_PULLUP`. |
+| Salah satu DHT11 terbaca `1.50°C` / `24.1%` | Modul tersebut menggunakan protokol 16-bit PCB V182, sementara `config.h` masih `DHT11`. | Ubah `DHTx_TYPE` sensor tersebut di `config.h` menjadi `DHT22`. |
+| DHT11 terbaca `PUTUS` / `nan` | Pin PCB tertukar (`+`, `out`, `-`) atau kabel terlalu panjang (>2 m pada 3.3V). | Cek urutan pin PCB, perpendek kabel, atau tambah resistor pull-up `4.7 kΩ` ke `+3.3V`. |
+| HP tidak mau membuka `http://192.168.4.1` | HP otomatis beralih ke data seluler karena Wi-Fi AP tidak punya internet. | Matikan sementara Data Seluler HP (atau pilih *"Tetap terhubung ke Wi-Fi ini"*), pastikan mengetik `http://` (bukan `https://`). |
 | ESP32 restart saat pompa/kipas mati | Tidak ada Dioda Flyback pada pompa DC atau RC Snubber pada kipas AC, atau PSU 12V < 5A. | Pasang Dioda `1N5408` di pompa DC, RC Snubber di kipas AC, dan gunakan PSU 12V 5A–10A. |
 | Pembacaan Ultrasonik `nan` atau selalu 100% | Jarak air terlalu dekat (<20 cm *blind spot* JSN-SR04T) atau ada tetesan embun di muka sensor. | Naikkan posisi probe ≥25 cm di atas permukaan air maks; lap muka sensor & beri kemiringan tutup. |
 | Arduino terus masuk mode Fail-Safe (Kipas nyala terus) | Pin UART RX/TX tertukar, Common GND putus, atau baudrate tidak 9600. | Pastikan `ESP32 D17 (TX2) -> Arduino RX` dan `Arduino TX -> Divider -> ESP32 D16 (RX2)`, cek GND bersama. |

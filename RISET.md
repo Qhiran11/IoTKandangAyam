@@ -6,7 +6,7 @@ authors: Muhammad Qhiran (Qhiran11), Tim Pengembang BanuaManu.id
 description: Sistem kendali iklim mikro, suplai air minum otomatis anti-kering, dan fotoperiod berbasis Dual-MCU (ESP32 + Arduino Safety Controller) yang beroperasi Offline-First dan terintegrasi ke platform web BanuaManu.id.
 tags: [ESP32, Arduino, IoT, Smart Farming, KiCad, Dual-MCU, Watchdog, REST API]
 status: ongoing # published | ongoing | archived
-version: v2.0.0
+version: v2.1.0
 cover: "" # Opsional: isi ./docs/cover.png setelah foto prototipe/panel tersedia
 demo_url: "https://www.banuamanu.id/"
 ---
@@ -30,9 +30,9 @@ Sementara itu, banyak prototipe kandang pintar DIY masih rentan mengalami kegaga
 
 | Subsistem | Komponen / Stack | Keterangan |
 | :--- | :--- | :--- |
-| **Kontroler Utama (IoT & Logika)** | ESP32 Dev Module (30-Pin), Arduino C++ (Modular 8 Tab `.ino`) | Akuisisi sensor non-blocking, kalkulasi THI, otomatisasi *Offline-First*, WiFiManager Captive Portal, NTP, NVS, Task WDT 30 dtk, & HTTPS Client. |
-| **Eksekutor & Safety Controller** | Arduino Mega 2560 (`Serial1`) / Arduino Uno (`SoftwareSerial`) | Kontrol 4-Ch Relay optocoupler via protokol atomic `SET/ACK`, AVR Hardware WDT 4 dtk, Heartbeat Fail-Safe 30 dtk, & cutoff durasi pompa independen. |
-| **Sensor Lingkungan & Air** | 4x DS18B20 Waterproof, DHT22 (Modul PCB V182), Gas MQ-135/MQ-137, Ultrasonik JSN-SR04T + Float Switch | Pemetaan suhu 3 zona kandang + 1 suhu air minum/luar (*fault-tolerant*), kelembapan, indeks amonia (`ADC1` GPIO 32), dan tinggi air tangki anti-kondensasi. |
+| **Kontroler Utama (IoT & Logika)** | ESP32 Dev Module (30-Pin), Arduino C++ (Modular 9 Tab `.ino` + `web_ui.h`) | Akuisisi sensor non-blocking, kalkulasi THI, otomatisasi *Offline-First*, Local Web Server HP (`192.168.4.1`), mDNS, NTP, NVS, Task WDT 30 dtk, & HTTPS Client. |
+| **Eksekutor & Safety Controller** | Arduino Mega 2560 (`Serial1`) / Arduino Uno (`SoftwareSerial`) | Kontrol 4-Ch Relay optocoupler via protokol atomic `SET/ACK`, AVR Hardware WDT 4 dtk, Heartbeat Fail-Safe 30 dtk, & *latched pump cutoff* independen. |
+| **Sensor Lingkungan & Air** | **4x DHT11** (D33/D18/D19/D21), **1x DS18B20 Waterproof** (D4), Gas MQ-135/MQ-137, Ultrasonik JSN-SR04T + Float Switch | Pemetaan suhu & kelembapan 4 zona kandang (*fault-tolerant*), suhu air minum tangki, indeks amonia (`ADC1` GPIO 32), dan tinggi air tangki anti-kondensasi. |
 | **Aktuator & Proteksi Listrik** | Pompa Mist 12V (`R1`), Kipas Exhaust (`R2`), Pompa Minum 12V (`R3`), Lampu LED Fotoperiod (`R4`) | MCB 1P 2A, PSU 12V 5A–10A, Buck Converter 5.00V, 2x Dioda Flyback `1N5408`, 2x RC Snubber AC 220V, dan 3x Voltage Divider `1kΩ/2kΩ`. |
 | **Desain ECAD & Platform Web** | KiCad 7+, REST API HTTPS (`POST /api/v1/telemetry`), PostgreSQL/MySQL | Skema rangkaian dengan aturan *clearance* AC 220V ≥ 3 mm, telemetri + *remote config piggyback* tiap 20 detik ke `banuamanu.id`. |
 
@@ -40,7 +40,7 @@ Sementara itu, banyak prototipe kandang pintar DIY masih rentan mengalami kegaga
 
 Sistem menerapkan kendali adaptif berlapis di sisi *edge* (`ESP32_MainController/03_sensors.ino` & `04_automation.ino`) sehingga tetap beroperasi aman walau koneksi internet terputus:
 
-1. **Kalkulasi THI Unggas & Fault-Tolerant Multi-Sensor:** Rata-rata suhu kandang dihitung dari 3 probe DS18B20 (`T1–T3`) dengan pengecualian otomatis sensor yang rusak (`-127°C`/`85°C`) serta fallback ke DHT22.
+1. **Kalkulasi THI Unggas & Fault-Tolerant Multi-Sensor:** Rata-rata suhu & kelembapan kandang dihitung dari 4 sensor DHT11 (`D33, D18, D19, D21`) dengan pengecualian otomatis sensor yang error serta 1x probe DS18B20 waterproof (`D4`) untuk suhu air minum / fallback suhu.
 2. **Staged Cooling + Pulse Misting ber-RH Interlock:** Kipas menyala terlebih dahulu saat suhu ≥ 28°C / THI ≥ 72 / RH ≥ 80% / gas waspada; penyemprotan embun hanya aktif dalam siklus pulsa (12 dtk ON / 180 dtk OFF) apabila suhu ≥ 30°C **dan** kelembapan < 75% **dan** pompa minum tidak aktif.
 3. **Proteksi Tangki Air Minum (Median Filter + Anti-Dry-Run):** Mengambil median dari 7 ping ultrasonik untuk menolak gangguan embun, mematikan pompa lewat hysteresis (25%–85%), *Magnetic Float Switch*, deteksi *dry-run* (air tidak naik ≥ 2% dalam 25 dtk), dan timeout keras 60 detik.
 
@@ -72,16 +72,17 @@ Sebagai lapisan keselamatan kedua (*independent fail-safe*), apabila komunikasi 
 
 ```mermaid
 flowchart LR
-    S["Sensor Kandang<br/>4x DS18B20 • DHT22<br/>MQ-135 • JSN-SR04T"] --> ESP["ESP32 Controller<br/>THI • Offline-First<br/>WiFiManager • NTP"]
+    S["Sensor Kandang v2.1<br/>4x DHT11 • 1x DS18B20<br/>MQ-135 • JSN-SR04T"] --> ESP["ESP32 Controller<br/>THI • Offline-First<br/>Web Lokal 192.168.4.1"]
     ESP <-->|"UART2 9600 bps<br/>SET/ACK + Heartbeat"| ARD["Arduino Safety<br/>AVR WDT 4s<br/>Fail-Safe 30s"]
     ARD --> ACT["4-Ch Relay<br/>Mist • Kipas<br/>Pompa Air • Lampu"]
-    ESP <-->|"HTTPS JSON 20s"| WEB["Platform Web<br/>banuamanu.id"]
+    ESP <-->|"Wi-Fi AP / HTTPS"| WEB["Browser HP Lokal &<br/>banuamanu.id"]
 ```
 
 - **Dokumentasi Analisis & Roadmap:** [`docs/01_ANALISIS_DAN_RENCANA_MATANG.md`](docs/01_ANALISIS_DAN_RENCANA_MATANG.md)
 - **Panduan Perakitan, Kalibrasi & Troubleshooting:** [`docs/02_PANDUAN_PENGGUNAAN_DAN_INSTALASI.md`](docs/02_PANDUAN_PENGGUNAAN_DAN_INSTALASI.md)
 - **Spesifikasi REST API & Skema Database:** [`docs/03_SPESIFIKASI_API_BANUAMANU.md`](docs/03_SPESIFIKASI_API_BANUAMANU.md)
-- **Skema Elektronika KiCad 7+ & BOM v2.0:** [`3dDesign/Kandang_Ayam_IoT_KiCad/`](3dDesign/Kandang_Ayam_IoT_KiCad/) & [`docs/BOM_v2_Lengkap.csv`](docs/BOM_v2_Lengkap.csv)
+- **Gambar Rangkaian & Peta Pin HD (v2.1):** [`hardware/schematics/`](hardware/schematics/) & [`hardware/bom/BOM_v2.1_Lengkap.csv`](hardware/bom/BOM_v2.1_Lengkap.csv)
+- **Skema Elektronika KiCad 7+ (Arsip v1.0):** [`3dDesign/Kandang_Ayam_IoT_KiCad/`](3dDesign/Kandang_Ayam_IoT_KiCad/) & [`docs/BOM_v2_Lengkap.csv`](docs/BOM_v2_Lengkap.csv)
 - **Laporan Teknis Awal v1.0 (PDF):** [Dokumentasi Teknis Pengembangan Proyek IoT Kandang Ayam](Dokumentasi%20Teknis%20Pengembangan%20Proyek%20IoT%20Kandang%20Ayam%20%28ESP32%20%26%20Arduino%29.pdf)
 
 > *Catatan Media:* Tambahkan foto box panel IP65 atau kandang prototipe ke `docs/cover.png`, lalu ubah kolom `cover: "./docs/cover.png"` pada frontmatter di atas agar tampil otomatis sebagai *thumbnail* di katalog portal Robotech Tadulako.

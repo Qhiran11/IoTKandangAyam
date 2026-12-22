@@ -1,6 +1,6 @@
-# Spesifikasi Integrasi Website & REST API — `https://www.banuamanu.id/`
+# Spesifikasi Integrasi Website & REST API — `https://www.banuamanu.id/` (Revisi v2.1)
 
-Dokumen ini menjadi kontrak teknis resmi antara **Firmware ESP32 (`ESP32_MainController v2.0`)** dan **Tim Backend / Frontend Website `https://www.banuamanu.id/`**.
+Dokumen ini menjadi kontrak teknis resmi antara **Firmware ESP32 (`ESP32_MainController v2.1 — 4x DHT11 + 1x DS18B20`)** dan **Tim Backend / Frontend Website `https://www.banuamanu.id/`**. Format payload JSON ini juga identik dengan endpoint lokal `GET http://192.168.4.1/api/status` pada dashboard HP.
 
 ---
 
@@ -29,28 +29,35 @@ X-Device-ID: BM-COOP-001
 
 ## 3. Kontrak Endpoint Utama: `POST /api/v1/telemetry`
 
-### 3.1 Contoh Request Payload (Dikirim oleh ESP32)
+### 3.1 Contoh Request Payload (Dikirim oleh ESP32 v2.1)
 ```json
 {
   "device_id": "BM-COOP-001",
-  "firmware_version": "2.0.0-banuamanu",
+  "firmware_version": "2.1.0-banuamanu",
+  "sensor_profile": "4xDHT11_1xDS18B20",
   "uptime_sec": 14820,
   "wifi_rssi": -62,
   "mode": "AUTO",
   "arduino_online": true,
-  "temperature": {
-    "zone1_left_c": 27.62,
-    "zone2_mid_c": 28.15,
-    "zone3_right_c": 28.80,
-    "zone4_water_c": 24.10,
-    "coop_avg_c": 28.19,
-    "coop_max_c": 28.80,
-    "gradient_delta_c": 1.18
+  "dht_zones": [
+    { "zone": "zone1_left",       "pin": 33, "ok": true, "temp_c": 27.6, "humidity_pct": 65.0 },
+    { "zone": "zone2_mid",        "pin": 18, "ok": true, "temp_c": 28.2, "humidity_pct": 66.5 },
+    { "zone": "zone3_right",      "pin": 19, "ok": true, "temp_c": 28.8, "humidity_pct": 68.0 },
+    { "zone": "zone4_top_or_out", "pin": 21, "ok": true, "temp_c": 28.4, "humidity_pct": 66.0 }
+  ],
+  "waterproof_probe": {
+    "role": "drinking_water",
+    "pin": 4,
+    "ok": true,
+    "temp_c": 24.12
   },
   "climate": {
-    "dht_temp_c": 28.3,
-    "humidity_pct": 66.4,
-    "thi": 77.6,
+    "coop_avg_temp_c": 28.3,
+    "coop_max_temp_c": 28.8,
+    "temp_gradient_c": 1.2,
+    "coop_avg_humidity_pct": 66.4,
+    "coop_max_humidity_pct": 68.0,
+    "thi": 77.7,
     "thermal_status": "HEAT_STRESS"
   },
   "gas": {
@@ -131,19 +138,23 @@ CREATE TABLE devices (
     created_at      TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- 2. Tabel Log Telemetri (Time-Series untuk Grafik 24 Jam / 7 Hari / 30 Hari)
+-- 2. Tabel Log Telemetri v2.1 (4x DHT11 Suhu+RH + 1x DS18B20 Waterproof)
 CREATE TABLE telemetry_logs (
     id              BIGSERIAL PRIMARY KEY,
     device_id       VARCHAR(40) NOT NULL REFERENCES devices(device_id),
     recorded_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    t1_left         REAL,
-    t2_mid          REAL,
-    t3_right        REAL,
-    t4_water        REAL,
+    dht1_temp       REAL,
+    dht1_hum        REAL,
+    dht2_temp       REAL,
+    dht2_hum        REAL,
+    dht3_temp       REAL,
+    dht3_hum        REAL,
+    dht4_temp       REAL,
+    dht4_hum        REAL,
+    ds18_water_temp REAL,
     temp_avg        REAL,
     temp_delta      REAL,
-    dht_temp        REAL,
-    humidity_pct    REAL,
+    hum_avg         REAL,
     thi             REAL,
     thermal_status  VARCHAR(20),
     gas_adc         INT,

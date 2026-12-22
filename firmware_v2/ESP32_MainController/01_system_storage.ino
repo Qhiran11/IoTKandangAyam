@@ -2,13 +2,8 @@
  * ============================================================================
  * MODUL 01 — HARDWARE WATCHDOG & PENYIMPANAN KONFIGURASI NVS (PREFERENCES)
  * ============================================================================
- * Bagian dari sketch ESP32_MainController (BanuaManu Smart Layer Coop v2.0).
- * ============================================================================
  */
 
-// ============================================================================
-// WATCHDOG COMPATIBLE ESP32 CORE v2.x & v3.x
-// ============================================================================
 void initWatchdog() {
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
   esp_task_wdt_config_t wdtCfg = {
@@ -26,12 +21,10 @@ void initWatchdog() {
   Serial.printf("[WDT] Watchdog aktif (%d detik)\n", ESP_WDT_TIMEOUT_SEC);
 }
 
-// ============================================================================
-// PENYIMPANAN KONFIGURASI NVS (PREFERENCES)
-// ============================================================================
 void loadConfig() {
-  prefs.begin("banuamanu", true);
+  prefs.begin("banuamanu21", true);
   cfg.autoMode       = prefs.getBool("autoMode", true);
+  cfg.cloudEnabled   = prefs.getBool("cloudEn", DEFAULT_CLOUD_ENABLED);
   cfg.fanTempOn      = prefs.getFloat("fanTOn", DEFAULT_FAN_TEMP_ON);
   cfg.fanTempOff     = prefs.getFloat("fanTOff", DEFAULT_FAN_TEMP_OFF);
   cfg.fanThiOn       = prefs.getFloat("fanThiOn", DEFAULT_FAN_THI_ON);
@@ -60,49 +53,54 @@ void loadConfig() {
   cfg.lightEveStart  = prefs.getUShort("lEveS", DEFAULT_LIGHT_EVE_START);
   cfg.lightEveEnd    = prefs.getUShort("lEveE", DEFAULT_LIGHT_EVE_END);
 
-  String savedId  = prefs.getString("devId", DEVICE_ID);
-  String savedKey = prefs.getString("apiKey", DEVICE_API_KEY);
-  savedId.toCharArray(cfg.deviceId, sizeof(cfg.deviceId));
-  savedKey.toCharArray(cfg.apiKey, sizeof(cfg.apiKey));
+  prefs.getString("staSsid", DEFAULT_STA_SSID).toCharArray(cfg.staSsid, sizeof(cfg.staSsid));
+  prefs.getString("staPass", DEFAULT_STA_PASS).toCharArray(cfg.staPass, sizeof(cfg.staPass));
+  prefs.getString("devId",   DEVICE_ID).toCharArray(cfg.deviceId, sizeof(cfg.deviceId));
+  prefs.getString("apiKey",  DEVICE_API_KEY).toCharArray(cfg.apiKey, sizeof(cfg.apiKey));
   prefs.end();
 
-  Serial.printf("[CFG] DeviceID: %s | Mode: %s\n",
-                cfg.deviceId, cfg.autoMode ? "AUTO" : "MANUAL");
+  Serial.printf("[CFG] DeviceID: %s | Mode: %s | Cloud: %s\n",
+                cfg.deviceId,
+                cfg.autoMode ? "AUTO" : "MANUAL",
+                cfg.cloudEnabled ? "ON" : "LOCAL_ONLY");
 }
 
 void saveConfig() {
-  prefs.begin("banuamanu", false);
+  prefs.begin("banuamanu21", false);
   prefs.putBool("autoMode", cfg.autoMode);
-  prefs.putFloat("fanTOn", cfg.fanTempOn);
+  prefs.putBool("cloudEn",  cfg.cloudEnabled);
+  prefs.putFloat("fanTOn",  cfg.fanTempOn);
   prefs.putFloat("fanTOff", cfg.fanTempOff);
-  prefs.putFloat("fanThiOn", cfg.fanThiOn);
+  prefs.putFloat("fanThiOn",  cfg.fanThiOn);
   prefs.putFloat("fanThiOff", cfg.fanThiOff);
-  prefs.putFloat("fanRhOn", cfg.fanRhOn);
-  prefs.putFloat("fanRhOff", cfg.fanRhOff);
+  prefs.putFloat("fanRhOn",   cfg.fanRhOn);
+  prefs.putFloat("fanRhOff",  cfg.fanRhOff);
 
   prefs.putInt("gasWarn", cfg.gasWarnAdc);
   prefs.putInt("gasDang", cfg.gasDangerAdc);
   prefs.putInt("gasSafe", cfg.gasSafeAdc);
 
-  prefs.putFloat("mistTOn", cfg.mistTempOn);
+  prefs.putFloat("mistTOn",  cfg.mistTempOn);
   prefs.putFloat("mistTOff", cfg.mistTempOff);
-  prefs.putFloat("mistRh", cfg.mistMaxRh);
+  prefs.putFloat("mistRh",   cfg.mistMaxRh);
   prefs.putUShort("mistOnS", cfg.mistOnSec);
   prefs.putUShort("mistCdS", cfg.mistCooldownS);
 
   prefs.putFloat("tankFull", cfg.tankFullCm);
-  prefs.putFloat("tankEmp", cfg.tankEmptyCm);
-  prefs.putFloat("watLow", cfg.waterLowPct);
-  prefs.putFloat("watHigh", cfg.waterHighPct);
+  prefs.putFloat("tankEmp",  cfg.tankEmptyCm);
+  prefs.putFloat("watLow",   cfg.waterLowPct);
+  prefs.putFloat("watHigh",  cfg.waterHighPct);
   prefs.putUShort("pumpMaxS", cfg.pumpMaxRunSec);
 
   prefs.putUShort("lMornS", cfg.lightMornStart);
   prefs.putUShort("lMornE", cfg.lightMornEnd);
-  prefs.putUShort("lEveS", cfg.lightEveStart);
-  prefs.putUShort("lEveE", cfg.lightEveEnd);
+  prefs.putUShort("lEveS",  cfg.lightEveStart);
+  prefs.putUShort("lEveE",  cfg.lightEveEnd);
 
-  prefs.putString("devId", cfg.deviceId);
-  prefs.putString("apiKey", cfg.apiKey);
+  prefs.putString("staSsid", cfg.staSsid);
+  prefs.putString("staPass", cfg.staPass);
+  prefs.putString("devId",   cfg.deviceId);
+  prefs.putString("apiKey",  cfg.apiKey);
   prefs.end();
   Serial.println("[CFG] Konfigurasi tersimpan ke NVS.");
 }

@@ -1,52 +1,68 @@
 /*
  * ============================================================================
- * MODUL 06 — KOMUNIKASI HTTPS TELEMETRI & REMOTE CONFIG (BANUAMANU.ID)
- * ============================================================================
- * Mengirim payload JSON sensor & aktuator ke POST /api/v1/telemetry lalu
- * langsung menerapkan perintah & konfigurasi terbaru pada respons HTTP 200.
- * Lihat kontrak lengkap di: docs/03_SPESIFIKASI_API_BANUAMANU.md
+ * MODUL 06 — BUILDER JSON TELEMETRI & KOMUNIKASI HTTPS KE BANUAMANU.ID
  * ============================================================================
  */
 
-void sendTelemetryAndSyncConfig() {
-  if (WiFi.status() != WL_CONNECTED) return;
-
+String buildTelemetryJson(bool includeLocalConfig) {
 #if ARDUINOJSON_VERSION_MAJOR >= 7
   JsonDocument doc;
 #else
-  StaticJsonDocument<1536> doc;
+  StaticJsonDocument<2048> doc;
 #endif
 
   doc["device_id"]        = cfg.deviceId;
   doc["firmware_version"] = FIRMWARE_VERSION;
+  doc["sensor_profile"]   = "4xDHT11_1xDS18B20";
   doc["uptime_sec"]       = millis() / 1000UL;
-  doc["wifi_rssi"]        = WiFi.RSSI();
+  doc["wifi_rssi"]        = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : 0;
   doc["mode"]             = cfg.autoMode ? "AUTO" : "MANUAL";
   doc["arduino_online"]   = act.arduinoOnline;
 
-  // Sensor Suhu 4x Waterproof DS18B20
-  JsonObject temp = CREATE_JSON_OBJ(doc, "temperature");
-  if (data.t1Ok) temp["zone1_left_c"]  = roundf(data.t1 * 100.0f) / 100.0f; else temp["zone1_left_c"]  = nullptr;
-  if (data.t2Ok) temp["zone2_mid_c"]   = roundf(data.t2 * 100.0f) / 100.0f; else temp["zone2_mid_c"]   = nullptr;
-  if (data.t3Ok) temp["zone3_right_c"] = roundf(data.t3 * 100.0f) / 100.0f; else temp["zone3_right_c"] = nullptr;
-  if (data.t4Ok) temp["zone4_water_c"] = roundf(data.t4 * 100.0f) / 100.0f; else temp["zone4_water_c"] = nullptr;
-  if (!isnan(data.tempCoopAvg)) temp["coop_avg_c"] = roundf(data.tempCoopAvg * 100.0f) / 100.0f; else temp["coop_avg_c"] = nullptr;
-  if (!isnan(data.tempCoopMax)) temp["coop_max_c"] = roundf(data.tempCoopMax * 100.0f) / 100.0f; else temp["coop_max_c"] = nullptr;
-  temp["gradient_delta_c"] = roundf(data.tempDelta * 100.0f) / 100.0f;
-
-  // Sensor DHT22 (V182) & THI
-  JsonObject climate = CREATE_JSON_OBJ(doc, "climate");
-  if (data.dhtOk) {
-    climate["dht_temp_c"]   = roundf(data.dhtTemp * 10.0f) / 10.0f;
-    climate["humidity_pct"] = roundf(data.dhtHum * 10.0f) / 10.0f;
-  } else {
-    climate["dht_temp_c"]   = nullptr;
-    climate["humidity_pct"] = nullptr;
+  // 4x Sensor DHT11 (Suhu + Kelembapan)
+  const char* zoneNames[4] = {"zone1_left", "zone2_mid", "zone3_right", "zone4_top_or_out"};
+  JsonArray zones = CREATE_JSON_ARR(doc, "dht_zones");
+  for (int i = 0; i < 4; i++) {
+    JsonObject z = ADD_JSON_OBJ(zones);
+    z["zone"] = zoneNames[i];
+    z["pin"]  = DHT_PINS[i];
+    z["ok"]   = data.dhtZones[i].ok;
+    if (data.dhtZones[i].ok) {
+      z["temp_c"]       = roundf(data.dhtZones[i].temp * 10.0f) / 10.0f;
+      z["humidity_pct"] = roundf(data.dhtZones[i].hum * 10.0f) / 10.0f;
+    } else {
+      z["temp_c"]       = nullptr;
+      z["humidity_pct"] = nullptr;
+    }
   }
-  if (!isnan(data.thi)) climate["thi"] = roundf(data.thi * 10.0f) / 10.0f; else climate["thi"] = nullptr;
-  climate["thermal_status"] = data.thermalStatus;
 
-  // Sensor Gas Amonia / Kualitas Udara
+  // 1x Sensor Suhu Waterproof DS18B20
+  JsonObject dsObj = CREATE_JSON_OBJ(doc, "waterproof_probe");
+  dsObj["role"] = DS18_INCLUDE_IN_COOP_AVG ? "coop_wet_zone" : "drinking_water";
+  dsObj["pin"]  = PIN_DS18_WATERPROOF;
+  dsObj["ok"]   = data.dsOk;
+  if (data.dsOk) dsObj["temp_c"] = roundf(data.dsTemp * 100.0f) / 100.0f;
+  else           dsObj["temp_c"] = nullptr;
+
+  // Ringkasan Iklim & THI
+  JsonObject clim = CREATE_JSON_OBJ(doc, "climate");
+  if (!isnan(data.tempCoopAvg)) clim["coop_avg_temp_c"] = roundf(data.tempCoopAvg * 10.0f) / 10.0f;
+  else                          clim["coop_avg_temp_c"] = nullptr;
+  if (!isnan(data.tempCoopMax)) clim["coop_max_temp_c"] = roundf(data.tempCoopMax * 10.0f) / 10.0f;
+  else                          clim["coop_max_temp_c"] = nullptr;
+  clim["temp_gradient_c"] = roundf(data.tempDelta * 10.0f) / 10.0f;
+  if (data.anyHumOk) {
+    clim["coop_avg_humidity_pct"] = roundf(data.humCoopAvg * 10.0f) / 10.0f;
+    clim["coop_max_humidity_pct"] = roundf(data.humCoopMax * 10.0f) / 10.0f;
+  } else {
+    clim["coop_avg_humidity_pct"] = nullptr;
+    clim["coop_max_humidity_pct"] = nullptr;
+  }
+  if (!isnan(data.thi)) clim["thi"] = roundf(data.thi * 10.0f) / 10.0f;
+  else                  clim["thi"] = nullptr;
+  clim["thermal_status"] = data.thermalStatus;
+
+  // Gas MQ
   JsonObject gas = CREATE_JSON_OBJ(doc, "gas");
   gas["adc_raw"]    = data.gasAdcRaw;
   gas["adc_ema"]    = (int)roundf(data.gasAdcEma);
@@ -54,7 +70,7 @@ void sendTelemetryAndSyncConfig() {
   gas["preheating"] = data.gasPreheating;
   gas["status"]     = data.gasStatus;
 
-  // Sensor Air Minum (Ultrasonik + Float Switch)
+  // Tangki Air Minum
   JsonObject water = CREATE_JSON_OBJ(doc, "water");
   if (data.waterSensorOk) {
     water["distance_cm"] = roundf(data.waterDistCm * 10.0f) / 10.0f;
@@ -63,9 +79,9 @@ void sendTelemetryAndSyncConfig() {
     water["distance_cm"] = nullptr;
     water["level_pct"]   = nullptr;
   }
-  water["float_full"]    = data.floatSwitchFull;
-  water["pump_fault"]    = act.waterPumpFault;
-  water["fault_reason"]  = act.waterFaultReason;
+  water["float_full"]   = data.floatSwitchFull;
+  water["pump_fault"]   = act.waterPumpFault;
+  water["fault_reason"] = act.waterFaultReason;
 
   // Status 4 Aktuator
   JsonObject relays = CREATE_JSON_OBJ(doc, "relays");
@@ -74,8 +90,34 @@ void sendTelemetryAndSyncConfig() {
   relays["r3_water_pump"] = act.r3Water;
   relays["r4_light"]      = act.r4Light;
 
-  String body;
-  serializeJson(doc, body);
+  if (includeLocalConfig) {
+    JsonObject net = CREATE_JSON_OBJ(doc, "network");
+    net["ap_ssid"]       = LOCAL_AP_SSID;
+    net["ap_ip"]         = WiFi.softAPIP().toString();
+    net["sta_ssid"]      = cfg.staSsid;
+    net["sta_connected"] = (WiFi.status() == WL_CONNECTED);
+    net["sta_ip"]        = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : "";
+
+    JsonObject c = CREATE_JSON_OBJ(doc, "config");
+    c["cloud_enabled"]   = cfg.cloudEnabled;
+    c["api_key_masked"]  = cfg.apiKey;
+    c["tank_full_cm"]    = cfg.tankFullCm;
+    c["tank_empty_cm"]   = cfg.tankEmptyCm;
+    c["fan_temp_on"]     = cfg.fanTempOn;
+    c["mist_temp_on"]    = cfg.mistTempOn;
+    c["mist_max_rh"]     = cfg.mistMaxRh;
+    c["gas_warn_adc"]    = cfg.gasWarnAdc;
+  }
+
+  String out;
+  serializeJson(doc, out);
+  return out;
+}
+
+void sendTelemetryAndSyncConfig() {
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  String body = buildTelemetryJson(false);
 
   WiFiClientSecure client;
 #if HTTPS_SKIP_CERT_VERIFY
@@ -95,15 +137,13 @@ void sendTelemetryAndSyncConfig() {
     int code = http.POST(body);
     esp_task_wdt_reset();
     if (code > 0) {
-      Serial.printf("[WEB] POST %s -> HTTP %d\n", API_TELEMETRY_URL, code);
+      Serial.printf("[CLOUD] POST %s -> HTTP %d\n", API_TELEMETRY_URL, code);
       if (code == 200 || code == 201) {
         String resp = http.getString();
-        if (resp.length() > 2) {
-          processServerResponse(resp);
-        }
+        if (resp.length() > 2) processServerResponse(resp);
       }
     } else {
-      Serial.printf("[WEB] Gagal kirim: %s\n", http.errorToString(code).c_str());
+      Serial.printf("[CLOUD] Gagal kirim: %s\n", http.errorToString(code).c_str());
     }
     http.end();
   }
@@ -115,21 +155,14 @@ void processServerResponse(const String& payload) {
 #else
   StaticJsonDocument<1024> resp;
 #endif
+  if (deserializeJson(resp, payload)) return;
 
-  DeserializationError err = deserializeJson(resp, payload);
-  if (err) return;
+  bool changed = false, manualUpdated = false;
 
-  bool changed = false;
-  bool manualUpdated = false;
-
-  // 1. Perintah reset lockout pompa air minum dari dashboard web
   if (resp["commands"]["reset_water_fault"] | false) {
     act.waterPumpFault = false;
     act.waterFaultReason = "";
-    Serial.println("[WEB] Fault pompa air minum di-reset dari dashboard.");
   }
-
-  // 2. Sinkronisasi Mode (AUTO / MANUAL) & Override Manual
   if (!resp["config"].isNull()) {
     JsonObject c = resp["config"];
     if (!c["mode"].isNull()) {
@@ -161,9 +194,7 @@ void processServerResponse(const String& payload) {
     if (!c["light_eve_start"].isNull())  { cfg.lightEveStart  = c["light_eve_start"].as<uint16_t>(); changed = true; }
     if (!c["light_eve_end"].isNull())    { cfg.lightEveEnd    = c["light_eve_end"].as<uint16_t>(); changed = true; }
 
-    if (changed) {
-      saveConfig();
-    }
+    if (changed) saveConfig();
     if (changed || manualUpdated) {
       evaluateAutomation();
       applyRelays(true);

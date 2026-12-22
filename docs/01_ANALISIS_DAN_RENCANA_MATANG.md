@@ -1,8 +1,9 @@
 # Analisis Menyeluruh, Benchmark Profesional & Rencana Matang Proyek Smart Coop Ayam Petelur (`BanuaManu.id`)
 
-**Versi Dokumen:** 2.0 (Evolusi dari Dokumentasi Teknis v1.0)  
+**Versi Dokumen:** 2.1 (Revisi Sensor: **4x DHT11 + 1x DS18B20 Waterproof** + **Local Web Dashboard HP**)  
 **Objek:** Kandang Ayam Petelur Skala Pribadi/Rumahan (*Modular Smart Layer Coop*)  
-**Target Platform Web:** `https://www.banuamanu.id/`
+**Target Platform Web:** Monitoring Lokal HP (`http://192.168.4.1`) & Cloud `https://www.banuamanu.id/`  
+**Gambar Skema & Rangkaian Lengkap:** Folder [`hardware/schematics/`](../hardware/schematics/) (`01` s/d `04`, PNG & SVG)
 
 ---
 
@@ -78,22 +79,50 @@ Sebagai bahan pertimbangan agar proyek terstruktur setara standar industri/komer
 
 ---
 
-## 4. Rencana Matang & Arsitektur Sistem v2.0
+## 4. Rencana Matang, Analisis Monitoring HP & Arsitektur Sistem v2.1
 
-### 4.1 Diagram Arsitektur End-to-End
+### 4.0 Evaluasi Perubahan Sensor (4x DHT11 + 1x DS18B20 Waterproof) & Monitoring Browser HP
+
+#### A. Dampak Teknis Perubahan ke 4x DHT11 + 1x DS18B20 Waterproof
+- **Kelebihan:** Anda sekarang mendapat **peta kelembapan (RH) di 4 titik kandang sekaligus** (bukan hanya 1 titik!), sehingga sistem langsung mendeteksi zona mana yang terlalu lembap/basah oleh embun atau kotoran. Kebutuhan resistor pull-up DS18B20 juga berkurang menjadi hanya **1 buah (`Pin D4`)**.
+- **Hal yang Wajib Diperhatikan:**
+  1. **DHT11 Tidak Waterproof & Akurasi Lebih Rendah (`±2°C`, `±5% RH`):** Wajib lindungi ke-4 modul DHT11 dengan rumah/casing berventilasi menghadap ke bawah agar tidak terkena semprotan embun langsung.
+  2. **Batas Panjang Kabel DHT11 pada 3.3V:** Usahakan kabel DHT11 **≤ 1.5–2 meter** (atau tambah resistor pull-up `4.7 kΩ` eksternal antara pin DATA dan `+3.3V` jika kabel agak panjang).
+  3. **Kompatibilitas Modul PCB V182:** Jika salah satu modul DHT11 Anda adalah cangkang biru PCB V182 (yang terbaca `1.50°C / 24.1%`), firmware v2.1 menyediakan sakelar per-sensor (`DHT1_TYPE` s/d `DHT4_TYPE`) di `config.h` agar bisa diubah ke `DHT22` secara individual.
+  4. **Posisi Ideal 1x DS18B20 Waterproof (`Pin D4`):** Sangat ideal dicelup di **tangki air minum** untuk memantau suhu air (<25°C agar ayam tetap rajin minum), atau ditempatkan pada zona paling basah dekat jalur misting (`DS18_INCLUDE_IN_COOP_AVG`).
+
+#### B. Analisis Monitoring dari Browser HP via USB OTG vs Solusi Terbaik
+> **Pertanyaan:** *Apakah ESP32 bisa disambungkan lewat kabel USB OTG ke HP, lalu HP membuka alamat IP / localhost di browser untuk menampilkan data sensor tanpa membuat aplikasi?*
+
+**Jawaban Teknis: TIDAK BISA secara langsung pada ESP32 Dev Module standar!**
+1. **Keterbatasan Hardware Chip USB ESP32 Standar:** ESP32 Dev Module (ESP-WROOM-32) tidak memiliki USB OTG native; port USB-nya melalui chip jembatan **CP2102 / CH340** yang hanya mengirim **UART Serial mentah**, bukan antarmuka jaringan Ethernet/IP (`RNDIS`/`NCM`).
+2. **Batasan Browser HP:** Chrome/Safari di Android & iOS tidak bisa mengakses alamat IP/`localhost` melalui port USB Serial tanpa aplikasi jembatan (*bridge app*).
+3. **Risiko Keamanan Lapangan:** Kabel OTG yang menjuntai dari box panel kandang (berisi listrik AC 220V & area basah) ke HP kurang aman untuk penggunaan harian.
+
+**Solusi Terbaik (Sudah Ditanam di Firmware v2.1!) & Alternatif Lain:**
+1. **SOLUSI UTAMA (Direkomendasikan — 100% Tanpa Aplikasi & Tanpa Kabel OTG): ESP32 Built-in Local Web Server (`WIFI_AP_STA` Dual Mode)**
+   - **Alur Konsep:** ESP32 memancarkan sinyal Wi-Fi sendiri (**`BanuaManu-Coop-001`**, password `banuamanu123`) sekaligus menjalankan Web Server HTTP port 80 + Captive Portal DNS (`08_local_web_server.ino` + `web_ui.h`).
+   - **Cara Pakai:** Pemilik cukup sambungkan Wi-Fi HP ke `BanuaManu-Coop-001` → buka Chrome/Safari → ketik **`http://192.168.4.1`** (atau otomatis pop-up!). Langsung tampil Dashboard grafis responsif yang *auto-refresh* tiap 2 detik (4x DHT11, 1x DS18B20, Gas MQ, Level Air Minum, THI, kontrol relay AUTO/MANUAL, serta tab Pengaturan Wi-Fi Rumah & `banuamanu.id`).
+   - Bekerja di **semua HP Android & iPhone**, tanpa kuota/internet, dan tetap aktif 24/7 bahkan setelah Wi-Fi rumah dihubungkan (`http://banuamanu.local`).
+2. **Alternatif 2 (Kabel USB OTG Khusus Teknisi — Tanpa Coding Aplikasi):** Colok kabel OTG ke HP Android lalu buka aplikasi gratis siap pakai **Serial USB Terminal** (`115200 bps`) dan ketik `STATUS` atau `JSON`. Praktis untuk diagnosa cepat, tetapi berbasis teks (bukan dashboard web grafis).
+3. **Alternatif 3 (Laptop/PC via Kabel USB — Tanpa Instal Aplikasi):** Gunakan **Web Serial API** di browser Chrome/Edge PC (belum didukung bawaan di Chrome Android).
+
+*(Lihat visualisasi lengkap alur ini pada [`hardware/schematics/04_Arsitektur_Monitoring_HP_dan_Web.png`](../hardware/schematics/04_Arsitektur_Monitoring_HP_dan_Web.png).)*
+
+### 4.1 Diagram Arsitektur End-to-End (v2.1)
 
 ```mermaid
 flowchart LR
-    subgraph SENSORS["Layer 1: Akuisisi Sensor Kandang"]
-        DS1["4x DS18B20 Waterproof<br/>(3 Zona Kandang + 1 Suhu Air/Luar)"]
-        DHT["DHT22 / Modul V182<br/>(Suhu & Kelembapan Udara)"]
-        GAS["Sensor Gas MQ-135 / MQ-137<br/>(Indeks Amonia/Bau)"]
-        US["Ultrasonik JSN-SR04T / HC-SR04<br/>+ Float Switch Pengaman"]
+    subgraph SENSORS["Layer 1: Akuisisi Sensor Kandang v2.1"]
+        DHT4["4x DHT11 (Suhu & RH)<br/>D33, D18, D19, D21<br/>(4 Zona Kandang)"]
+        DS1["1x DS18B20 Waterproof<br/>D4 (+4.7k Pull-Up)<br/>(Suhu Air Minum / Basah)"]
+        GAS["Sensor Gas MQ-135 / MQ-137<br/>D32 (ADC1 + Div 1k/2k)"]
+        US["Ultrasonik JSN-SR04T / HC-SR04<br/>D25/D26 + Float Switch D27"]
     end
 
-    subgraph EDGE["Layer 2: Edge Controller (Offline-First)"]
-        ESP["ESP32 Dev Module<br/>- WiFiManager + NTP Clock<br/>- Filter Median & Moving Avg<br/>- Kalkulasi THI & Logika Otomatis<br/>- HTTPS Client ke banuamanu.id"]
-        ARD["Arduino Mega 2560 / Uno<br/>- Eksekutor Relay 4-Ch<br/>- Watchdog Hardware (WDT)<br/>- Heartbeat Timeout 30s<br/>- Max Pump Runtime Cutoff"]
+    subgraph EDGE["Layer 2: Edge Controller (Offline-First + Web Lokal HP)"]
+        ESP["ESP32 Dev Module (v2.1)<br/>- Wi-Fi Dual Mode (AP + STA)<br/>- Web Server Lokal 192.168.4.1<br/>- Filter Median, EMA & THI<br/>- HTTPS Client ke banuamanu.id"]
+        ARD["Arduino Mega 2560 / Uno<br/>- Eksekutor Relay 4-Ch<br/>- Watchdog Hardware (WDT 4s)<br/>- Heartbeat Fail-Safe 30s<br/>- Latched Pump Cutoff"]
     end
 
     subgraph ACT["Layer 3: Aktuator & Proteksi Listrik"]
@@ -103,42 +132,42 @@ flowchart LR
         R4["Relay 4: Lampu Fotoperiod LED<br/>(+ RC Snubber jika AC)"]
     end
 
-    subgraph CLOUD["Layer 4: Platform Web banuamanu.id"]
-        API["REST API HTTPS<br/>/api/v1/telemetry & /config"]
-        DB["Database Time-Series<br/>& Alert Engine (WA/Telegram)"]
-        WEB["Dashboard Web Pemilik<br/>Monitoring, Grafik, Mode Auto/Manual"]
+    subgraph USER["Layer 4: Monitoring HP & Cloud Web"]
+        HP["Browser HP Lokal (Tanpa App)<br/>Wi-Fi AP -> http://192.168.4.1"]
+        CLOUD["Website https://www.banuamanu.id/<br/>REST API + Grafik + Alert WA"]
     end
 
-    DS1 & DHT & GAS & US --> ESP
-    ESP <-->|"UART 9600 bps<br/>(Command + ACK + Heartbeat)"| ARD
+    DHT4 & DS1 & GAS & US --> ESP
+    ESP <-->|"UART 9600 bps<br/>(SET + ACK + Heartbeat)"| ARD
     ARD --> R1 & R2 & R3 & R4
-    ESP <-->|"Wi-Fi HTTPS JSON<br/>(Interval 15-30 dtk)"| API
-    API <--> DB <--> WEB
+    ESP <-->|"Wi-Fi AP 24/7"| HP
+    ESP <-->|"Wi-Fi STA HTTPS (Saat Aktif)"| CLOUD
 ```
 
-### 4.2 Strategi Penempatan 4x Sensor Suhu Waterproof DS18B20
-Agar 4 sensor memberikan data diagnostik yang bermakna:
-1. **`T1` (Pin D4) — Zona Kiri / Sisi Inlet Udara:** Mengukur suhu udara masuk.
-2. **`T2` (Pin D18) — Zona Tengah (Level Kepala Ayam):** Acuan utama kenyamanan termal ayam petelur.
-3. **`T3` (Pin D19) — Zona Kanan / Sisi Exhaust (atau Rak Atas):** Mendeteksi akumulasi panas (*hot-spot*) dan gradien suhu (`deltaT = max - min`).
-4. **`T4` (Pin D21) — Suhu Air Minum (dicelup di tangki header) *atau* Suhu Udara Luar Kandang:** Memastikan air minum tetap sejuk (<25°C) atau membandingkan efektivitas pendinginan kandang terhadap suhu luar.
-   - *Catatan Firmware:* Rata-rata suhu kandang (`tempCoopAvg`) otomatis dihitung dari `T1, T2, T3` (dan otomatis mengecualikan sensor mana pun yang sedang rusak/`-127°C` sehingga sistem tetap *fault-tolerant*!).
+### 4.2 Strategi Penempatan 4x DHT11 & 1x DS18B20 Waterproof
+1. **`DHT11 #1` (`D33`) — Zona Kiri / Sisi Inlet Udara:** Suhu & kelembapan udara masuk.
+2. **`DHT11 #2` (`D18`) — Zona Tengah (Level Kepala Ayam):** Acuan inti kenyamanan ayam petelur.
+3. **`DHT11 #3` (`D19`) — Zona Kanan / Sisi Exhaust:** Mendeteksi akumulasi panas & kelembapan sebelum udara keluar.
+4. **`DHT11 #4` (`D21`) — Zona Atas / Rak Bertingkat (atau Pembanding Luar):** Setel `DHT4_INSIDE_COOP` di `config.h` (`true` = masuk rata-rata kandang, `false` = khusus pembanding udara luar).
+5. **`1x DS18B20 Waterproof` (`D4`) — Suhu Air Minum (dicelup di tangki header):** Memastikan air minum tetap sejuk (<25°C; peringatan jika >27°C), atau setel `DS18_INCLUDE_IN_COOP_AVG = true` jika diletakkan di titik basah dalam kandang.
 
-### 4.3 Peta Pin Final v2.0 (ESP32 + Arduino)
+### 4.3 Peta Pin Final v2.1 (ESP32 + Arduino)
 
-#### A. Peta Pin ESP32 Dev Module (30-Pin)
+*(Lihat diagram visual pada [`02_Peta_Pin_ESP32_Sensor_v2.1.png`](../hardware/schematics/02_Peta_Pin_ESP32_Sensor_v2.1.png) dan [`01_Skema_Utama_Kandang_Ayam_v2.1.png`](../hardware/schematics/01_Skema_Utama_Kandang_Ayam_v2.1.png).)*
+
+#### A. Peta Pin ESP32 Dev Module (30-Pin — Revisi v2.1)
 | Komponen | Pin ESP32 | Tegangan VCC | Rangkaian Pengaman Wajib | Keterangan |
 |---|---|---|---|---|
-| **DS18B20 #1 (Zona Kiri)** | `GPIO 4` (D4) | `+3.3V` | Pull-up `4.7 kΩ` ke `+3.3V` | Bus 1-Wire independen |
-| **DS18B20 #2 (Zona Tengah)** | `GPIO 18` (D18) | `+3.3V` | Pull-up `4.7 kΩ` ke `+3.3V` | Bus 1-Wire independen |
-| **DS18B20 #3 (Zona Kanan)** | `GPIO 19` (D19) | `+3.3V` | Pull-up `4.7 kΩ` ke `+3.3V` | Bus 1-Wire independen |
-| **DS18B20 #4 (Air Minum / Luar)** | `GPIO 21` (D21) | `+3.3V` | Pull-up `4.7 kΩ` ke `+3.3V` | Bus 1-Wire independen |
-| **DHT22 (Modul V182)** | `GPIO 33` (D33) | `+3.3V` | `INPUT_PULLUP` (kabel <1.5m) | Urutan PCB V182: `+`, `out`, `-` |
-| **Gas MQ-135 / MQ-137 (AO)** | `GPIO 32` (D32) | `+5V` (Buck) | **Voltage Divider `1kΩ & 2kΩ`** | ADC1_CH4 (aman saat Wi-Fi ON) |
+| **DHT11 #1 (Zona Kiri/Inlet)** | `GPIO 33` (D33) | `+3.3V` | `INPUT_PULLUP` (kabel ≤ 1.5–2 m) | Suhu + RH Zona 1 |
+| **DHT11 #2 (Zona Tengah/Ayam)** | `GPIO 18` (D18) | `+3.3V` | `INPUT_PULLUP` (kabel ≤ 1.5–2 m) | Suhu + RH Zona 2 |
+| **DHT11 #3 (Zona Kanan/Exhaust)** | `GPIO 19` (D19) | `+3.3V` | `INPUT_PULLUP` (kabel ≤ 1.5–2 m) | Suhu + RH Zona 3 |
+| **DHT11 #4 (Zona Atas/Luar)** | `GPIO 21` (D21) | `+3.3V` | `INPUT_PULLUP` (kabel ≤ 1.5–2 m) | Suhu + RH Zona 4 |
+| **1x DS18B20 Waterproof (Air)** | `GPIO 4` (D4) | `+3.3V` | **Resistor Pull-Up `4.7 kΩ` ke `+3.3V`** | Bus 1-Wire (dicabang, bukan diseri!) |
+| **Gas MQ-135 / MQ-137 (AO)** | `GPIO 32` (D32) | `+5V` (Buck) | **Voltage Divider `1kΩ & 2kΩ`** | ADC1_CH4 (100% aman saat Wi-Fi aktif) |
 | **Ultrasonik TRIG** | `GPIO 25` (D25) | `+5V` (Buck) | Langsung (Output 3.3V terbaca HIGH) | Digital output aman dengan Wi-Fi |
-| **Ultrasonik ECHO** | `GPIO 26` (D26) | — | **Voltage Divider `1kΩ & 2kΩ`** (wajib jika 5V/HC-SR04!) | Digital input aman dengan Wi-Fi |
-| **Float Switch Overflow (Opsional)** | `GPIO 27` (D27) | — | `INPUT_PULLUP` ke GND (Switch NC/NO) | Pengaman hardware anti-banjir tangki air |
-| **Tombol Reset Wi-Fi (Opsional)** | `GPIO 14` (D14) | — | `INPUT_PULLUP` ke GND (tahan 5 dtk) | Memicu ulang portal WiFiManager |
+| **Ultrasonik ECHO** | `GPIO 26` (D26) | — | **Voltage Divider `1kΩ & 2kΩ`** (wajib jika 5V!) | Digital input aman dengan Wi-Fi |
+| **Float Switch Overflow (Opsional)** | `GPIO 27` (D27) | — | `INPUT_PULLUP` ke GND (LOW = PENUH) | Pengaman hardware anti-banjir tangki |
+| **Tombol Reset Wi-Fi (Opsional)** | `GPIO 14` (D14) | — | `INPUT_PULLUP` ke GND (tahan 5 dtk) | Menghapus Wi-Fi STA ke mode lokal |
 | **UART RX2 (dari TX Arduino)** | `GPIO 16` (RX2) | — | **Voltage Divider `1kΩ & 2kΩ`** (5V → 3.3V) | *Diperbaiki! Sebelumnya terbalik di `Esp32_1.ino`* |
 | **UART TX2 (ke RX Arduino)** | `GPIO 17` (TX2) | — | Langsung | Kirim 3.3V ke RX 5V Arduino |
 

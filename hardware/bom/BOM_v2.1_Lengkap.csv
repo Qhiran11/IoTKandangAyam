@@ -1,0 +1,26 @@
+Kategori,Ref,Nama Komponen / Spesifikasi,Qty,Status,Fungsi Teknis,Estimasi Harga Satuan (IDR),Catatan Penting v2.1
+Elektronika Inti,U1,ESP32 Dev Module (30-Pin) + Expansion Board,1,Sudah Ada,Otak IoT + Local WebServer HP (192.168.4.1) + Akuisisi Sensor,95000,Wi-Fi Dual Mode AP+STA; pin analog hanya ADC1 (D32)
+Elektronika Inti,U2,Arduino Mega 2560 (atau Arduino Uno),1,Sudah Ada,Eksekutor Relay + Hardware Watchdog 4s & Fail-Safe 30s,180000,Mega: Serial1 (18/19) Relay 22-25; Uno: SoftwareSerial (10/11) Relay 7-4
+Elektronika Inti,M1,Modul Relay 4 Channel 5V Optocoupler (Active LOW 10A),1,Sudah Ada,Kontrol R1 Mist / R2 Kipas / R3 Pompa Minum / R4 Lampu,35000,Wajib pasang spacer nilon di bawah PCB
+Sensor,J1-J4,Sensor Suhu & Kelembapan DHT11 (atau Modul V182/DHT22),4,REVISI v2.1,Pemetaan Suhu & Kelembapan 4 Zona (D33 / D18 / D19 / D21),18000,Kabel maks 1.5-2m pada 3.3V; beri casing berventilasi anti-embun langsung
+Sensor,J5,Sensor Suhu Waterproof DS18B20 (Probe Stainless 1m-2m),1,REVISI v2.1,Suhu Air Minum (dicelup tangki) atau Zona Basah (Pin D4),20000,Wajib 1x Resistor Pull-Up 4.7kOhm dicabang ke +3.3V
+Sensor,J6,Sensor Gas MQ-135 (Rekomendasi Upgrade: MQ-137 NH3),1,Sudah Ada,Deteksi Indeks Gas Amonia/Bau (D32 via Voltage Divider 1k/2k),35000,MQ-137 (~Rp180rb) jauh lebih spesifik untuk Amonia
+Sensor,J11,Sensor Jarak Ultrasonik Waterproof JSN-SR04T v3.0,1,BARU (Wajib),Pantau Level Tangki Air Minum (D25 TRIG / D26 ECHO + Divider),75000,Jauh lebih awet dari HC-SR04; pasang >=25cm di atas air maks
+Sensor,SW1,Magnetic Float Switch (Sakelar Pelampung PP/Stainless),1,BARU (Disarankan),Pengaman Hardware Anti-Luber Tangki Air Minum (D27 ke GND),25000,Pencegah banjir jika sensor ultrasonik terganggu kondensasi
+Proteksi & Pasif,R1,Resistor 4.7 kOhm 1/4W (1x wajib DS18B20 + 4x opsional DHT),5,Sudah Ada,1x wajib Pull-Up DS18B20 (D4); 4x opsional bantu kabel DHT panjang,500,Pasang dicabang ke +3.3V (bukan diseri!)
+Proteksi & Pasif,R5-R10,Resistor 1 kOhm (3x) & 2 kOhm (3x) 1/4W,6,Tambah 2 pcs,Voltage Divider 5V->3.3V: Gas AO (D32) + ECHO (D26) + TX Arduino (D16),500,Wajib agar pin 3.3V ESP32 tidak rusak
+Proteksi & Pasif,D1-D2,Dioda Flyback 1N5408 (3A 1000V) / 1N4007,2,BARU (Wajib),Redam Back-EMF paralel terbalik di Pompa Mist 12V & Pompa Minum 12V,2000,Garis putih (Katoda) menghadap +12V!
+Proteksi & Pasif,M2-M3,Modul RC Snubber Surge Absorption (5-400V AC),2,Sudah Ada,Redam arcing beban AC 220V (paralel COM-NO Kipas & Lampu),15000,Wajib untuk beban AC 220V
+Proteksi & Pasif,F1,MCB 1P 2A (Schneider/Hannochs) + DIN Rail,1,Sudah Ada,Proteksi korsleting di jalur Fasa (L) AC 220V,55000,Sangat disarankan tambah ELCB 30mA untuk keamanan rumah
+Daya,PS1,Power Supply Switching 12V DC 5A-10A (misal MeanWell LRS-100-12),1,UPGRADE,Catu daya 2x Pompa 12V DC + Input Step-Down 5V,150000,Upgrade dari 3A agar bebas brownout saat start pompa
+Daya,U3,Step-Down Buck Converter 12V->5V 3A (XL4015/LM2596),1,Sudah Ada,Rel +5.00V stabil untuk ESP32 / Arduino / Relay / MQ / Ultrasonik,25000,Setel tepat 5.00V pakai multimeter sebelum pasang MCU
+Daya,C1-C2,Kapasitor Elko 100uF 16V (1x) + Keramik 100nF (1x),2,Sudah Ada,Filter decoupling rel +5V anti-brownout & anti-noise,2000,Pasang paralel sedekat mungkin dengan output +5V Buck
+Aktuator,ACT1,Pompa Diafragma 12V DC High Pressure + Filter Inline 100 Mesh,1,Komponen Lapangan,Pompa Sistem Penyemprot Embun (60-100 PSI),115000,Pasang filter sebelum pompa agar nozzle tidak mampet
+Aktuator,ACT2,Nozzle Mist Kuningan/Stainless 0.2mm-0.3mm Anti-Drip + Selang PU,1,Komponen Lapangan,Menghasilkan kabut halus agar menguap tanpa membasahi kotoran,65000,Pilih tipe anti-drip berpegas
+Aktuator,ACT3,Kipas Exhaust Fan Low-Noise (AC 220V 15-30W atau 2x DC 12V),1,Komponen Lapangan,Sirkulasi udara & pembuangan gas amonia/panas,160000,Pilih kipas senyap agar nyaman untuk lingkungan perumahan
+Aktuator,ACT4,Pompa Air Mini 12V DC Food-Grade (Celup/Diafragma) + Check Valve,1,BARU (Wajib),Mengisi tangki header air minum ayam otomatis,55000,Gunakan selang food-grade & check valve anti-balik
+Aktuator,ACT5,Lampu LED Warm White 3000K 3W-5W + Fitting Waterproof,1,BARU (Layer),Lampu Fotoperiod 14-16 jam/hari (10-20 lux di level ayam),25000,Wajib untuk kestabilan hormon bertelur ayam petelur
+Plumbing & Kandang,PLB1,Tangki Header Air Minum 5-10L Gelap + Nipple Drinker 360 + Mangkok,1,Komponen Lapangan,Sistem minum higienis anti-tumpah & menjaga kotoran tetap kering,120000,Pasang di tempat teduh agar suhu air tetap <25C
+Plumbing & Kandang,ENC1,Box Panel Waterproof IP65 (20x30x12cm) + Cable Gland + Spacer Nilon,1,BARU (Wajib),Melindungi seluruh PCB dari kelembapan / embun / debu kandang,125000,Wajib untuk pemasangan jangka panjang
+Plumbing & Kandang,KDG1,Baki Kotoran Tarik (Slide-out Tray) + Zeolit/Sekam + Insulasi Atap,1,Komponen Lapangan,Kontrol bau amonia perumahan & peredam panas atap,250000,Kunci keberhasilan kandang ayam petelur di rumah pribadi
+Opsional Pro,UPS1,Mini UPS 12V (Aki/LiFePO4 12V 7Ah + Modul Auto-Switch Charger),1,Opsional Pro,Cadangan daya saat listrik PLN padam,350000,Sangat direkomendasikan untuk kandang semi-tertutup

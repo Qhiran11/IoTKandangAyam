@@ -51,8 +51,7 @@ jobs:
             "DallasTemperature" \
             "DHT sensor library" \
             "Adafruit Unified Sensor" \
-            "ArduinoJson" \
-            "WiFiManager"
+            "ArduinoJson"
 
       - name: Compile ESP32_MainController (esp32:esp32:esp32)
         run: |
